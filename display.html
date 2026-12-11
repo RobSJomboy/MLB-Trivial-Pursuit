@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLB Trivial Pursuit · Display</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tp.css?v=20261211.1">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  #wait { position: fixed; left: 24px; bottom: 20px; font: 600 16px 'Barlow Condensed', sans-serif; color: #5d6e82; letter-spacing: .08em; }
+  #tap { position: fixed; right: 20px; bottom: 20px; font: 600 15px 'Barlow Condensed', sans-serif; color: #fff; background: rgba(15,39,66,.85); padding: 8px 12px; letter-spacing: .06em; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="wait">WAITING FOR CONTROL…</div>
+<div id="tap">CLICK ONCE TO ENABLE SOUND</div>
+<script src="tp.js?v=20261211.1"></script>
+<script>
+'use strict';
+// OBS Browser Source: display.html?room=<room>   (1920×1080, tick "Control audio via OBS" to put the sounds in the mix)
+//   &sound=0  mute this copy     &guide=1  show the 4-shot guide behind (for lining up only)
+(() => {
+  const params = new URLSearchParams(location.search);
+  const ROOM = params.get('room') || 'tb';
+  const stage = TP.createStage(document.getElementById('app'), { sound: params.get('sound') !== '0' });
+  if (params.get('guide') === '1') stage.el.classList.add('guide-on');
+  const fit = () => { stage.el.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080) || 1})`; };
+  addEventListener('resize', fit); fit();
+
+  // A Browser Source that isn't being rendered stops the animation clock; paint end states if it stalls.
+  let t0 = document.timeline.currentTime;
+  setInterval(() => {
+    const t = document.timeline.currentTime;
+    document.documentElement.classList.toggle('no-anim', t === t0);
+    t0 = t;
+  }, 1500);
+
+  // A normal browser window blocks sound until it's clicked once (OBS doesn't).
+  const tap = document.getElementById('tap');
+  if (!/OBS/i.test(navigator.userAgent) && params.get('sound') !== '0') {
+    const a = new Audio('assets/correct.mp3'); a.volume = 0;
+    a.play().then(() => a.pause()).catch(() => { tap.style.display = 'block'; });
+    addEventListener('pointerdown', () => { tap.style.display = 'none'; }, { once: true });
+  }
+
+  const wait = document.getElementById('wait');
+  let lastSeq = 0, reloading = false;
+  function apply(s) {
+    if (!s || s.app !== 'tp' || !(s.seq > lastSeq)) return;
+    if (s.build > TP.BUILD && !reloading && params.get('_v') !== String(s.build)) { reloading = true; params.set('_v', s.build); location.replace(location.pathname + '?' + params); return; }
+    lastSeq = s.seq;
+    wait.style.display = 'none';
+    stage.render(s);
+  }
+  TP.subscribe(TP.hubOf(params), ROOM, apply);
+})();
+</script>
+</body>
+</html>

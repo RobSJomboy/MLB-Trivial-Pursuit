@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLB Trivial Pursuit · Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tp.css?v=20261211.1">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e2d0; color: var(--ink); font: 500 17px/1.35 var(--cond); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: var(--navy); color: var(--paper); font: 700 18px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase;
+    padding: 12px 16px 11px; box-shadow: 3px 3px 0 rgba(15,39,66,.3); }
+  button:hover { filter: brightness(1.12); } button:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(15,39,66,.3); }
+  button:disabled { opacity: .4; cursor: default; filter: none; transform: none; }
+  button.ghost { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 2px var(--rule), 3px 3px 0 rgba(15,39,66,.12); }
+  button.on { background: var(--gold); color: var(--ink); }
+  kbd { font: 600 12px/1 ui-monospace, Menlo, monospace; background: rgba(255,255,255,.2); padding: 2px 5px; margin-left: 6px; vertical-align: 2px; }
+  button.ghost kbd { background: var(--paper2); }
+  input[type=text], input[type=number], select, textarea { background: var(--card); border: 2px solid var(--rule); padding: 8px 10px; min-width: 0; }
+  textarea { width: 100%; resize: vertical; }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: var(--navy); color: var(--paper); border-bottom: 5px solid var(--gold); flex-wrap: wrap; }
+  header img { height: 52px; }
+  header h1 { font: 700 28px/1 var(--head); text-transform: uppercase; margin: 0 auto 0 0; }
+  header h1 small { display: block; font: 700 13px/1 var(--cond); letter-spacing: .18em; color: var(--gold); margin-bottom: 4px; }
+  header label { font: 700 14px/1 var(--cond); letter-spacing: .12em; display: flex; align-items: center; gap: 8px; }
+  header input { width: 110px; color: var(--ink); }
+  #status { font: 600 14px/1.2 var(--cond); letter-spacing: .04em; max-width: 280px; }
+  #status.ok { color: #9be3b4; } #status.bad { color: #ff9b8f; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 20px; padding: 18px 20px 40px; align-items: start; }
+  .pv { position: relative; width: 100%; aspect-ratio: 16/9; background: #2a3440; overflow: hidden; box-shadow: 6px 6px 0 rgba(15,39,66,.2); }
+  .pvbar { display: flex; gap: 10px; align-items: center; margin: 10px 0 0; flex-wrap: wrap; font: 600 15px var(--cond); }
+  .pvbar label { display: flex; gap: 6px; align-items: center; }
+  .card { background: var(--card); padding: 16px 18px; box-shadow: 5px 5px 0 rgba(15,39,66,.14); border-top: 5px solid var(--navy); margin-bottom: 18px; }
+  .card h2 { font: 700 22px/1 var(--head); text-transform: uppercase; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  .card h2 small { font: 600 14px var(--cond); letter-spacing: .06em; text-transform: none; color: var(--slate); margin-left: auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+  .acts button { padding: 16px 10px 14px; font-size: 20px; }
+  #spinBtn { grid-column: span 2; background: var(--gold); color: var(--ink); font: 700 30px/1 var(--head); }
+  #rightBtn { background: var(--green); } #wrongBtn { background: var(--red); }
+  .scenes { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .scenes button { flex: 1; }
+  .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .picks button { background: var(--c); font-size: 15px; text-transform: none; letter-spacing: .02em; line-height: 1.1; padding: 10px 8px; text-align: left; min-height: 52px; }
+  .picks button span { display: block; font-size: 12px; opacity: .85; margin-top: 3px; }
+  .host .cat { display: inline-block; color: #fff; font: 700 15px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; padding: 6px 10px 5px; background: var(--c, var(--slate)); }
+  .host .q { font: 600 26px/1.2 var(--cond); margin: 12px 0; white-space: pre-line; }
+  .host .a { background: var(--navy); color: var(--paper); padding: 12px 14px; font: 700 26px/1.15 var(--head); border-left: 8px solid var(--gold); }
+  .host .a small { display: block; font: 700 12px/1 var(--cond); letter-spacing: .18em; color: var(--gold); margin-bottom: 6px; }
+  .host .empty { color: var(--slate); }
+  .team { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center; padding: 10px; border: 2px solid var(--rule); margin-bottom: 10px; }
+  .team.at { border-color: var(--gold); background: #fdf3d6; }
+  .team input[type=color] { width: 44px; height: 40px; padding: 2px; border: 2px solid var(--rule); background: var(--card); }
+  .team .tn { font: 700 20px var(--head); }
+  .team .wedges { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+  .team .wedges button { font-size: 13px; text-transform: none; letter-spacing: .02em; padding: 6px 9px 5px; background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--c); }
+  .team .wedges button.got { background: var(--c); color: #fff; }
+  .team .side { width: 92px; }
+  details.cat { border: 2px solid var(--rule); border-left: 10px solid var(--c); margin-bottom: 8px; background: #fff; }
+  details.cat summary { cursor: pointer; padding: 8px 10px; display: flex; gap: 8px; align-items: center; font-weight: 700; }
+  details.cat summary b { flex: 1; }
+  details.cat summary span { color: var(--slate); font-size: 14px; }
+  .cbody { padding: 0 10px 10px; }
+  .qrow { display: grid; grid-template-columns: 22px 1fr 34%; gap: 6px; margin-bottom: 6px; align-items: start; }
+  .qrow .n { color: var(--slate); font-size: 14px; padding-top: 8px; text-align: right; }
+  .qrow .n.used { text-decoration: line-through; }
+  .qrow textarea { min-height: 40px; font-size: 15px; line-height: 1.25; field-sizing: content; }
+  .x { padding: 6px 10px; font-size: 14px; background: transparent; color: var(--red); box-shadow: inset 0 0 0 2px var(--red); }
+  .set label { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  .set input[type=number] { width: 70px; }
+  .msg { font-weight: 700; margin-top: 8px; } .msg.err { color: var(--red); }
+  .keys { font: 500 14px var(--cond); color: var(--slate); margin-top: 10px; }
+  @media (max-width: 1200px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="assets/logo.png" alt="">
+  <h1><small>TALKIN' BASEBALL · CONTROL</small>MLB Trivial Pursuit</h1>
+  <label>ROOM <input type="text" id="room" spellcheck="false"></label>
+  <button class="ghost" id="openDisp">Open display</button>
+  <button class="ghost" id="copyUrl">Copy OBS URL</button>
+  <span id="status"></span>
+</header>
+
+<main>
+  <section>
+    <div class="pv" id="pv"></div>
+    <div class="pvbar">
+      <label><input type="checkbox" id="guide" checked> Show 4-shot guide in preview</label>
+      <label><input type="checkbox" id="onAir" checked> Centre panel on air</label>
+      <label><input type="checkbox" id="scOn" checked> Scores on air</label>
+      <label><input type="checkbox" id="soundHere"> Play sounds on this computer</label>
+    </div>
+    <div class="scenes">
+      <button class="ghost" data-scene="title">Title <kbd>T</kbd></button>
+      <button class="ghost" data-scene="board">Wheel <kbd>B</kbd></button>
+      <button class="ghost" data-scene="question">Question <kbd>Q</kbd></button>
+      <button class="ghost" data-scene="win">Winner</button>
+    </div>
+    <div class="acts">
+      <button id="spinBtn">Spin <kbd>Space</kbd></button>
+      <button id="revealBtn">Reveal answer <kbd>A</kbd></button>
+      <button id="newQBtn" class="ghost">New question <kbd>N</kbd></button>
+      <button id="rightBtn">✓ Correct <kbd>C</kbd></button>
+      <button id="wrongBtn">✗ Wrong <kbd>X</kbd></button>
+      <button id="passBtn" class="ghost">Pass turn <kbd>P</kbd></button>
+      <button id="undoBtn" class="ghost">Undo <kbd>Z</kbd></button>
+    </div>
+    <div class="picks" id="picks"></div>
+    <div class="keys">Spin picks a category the team still needs. Or skip the wheel: click a category above to go straight to its next question.</div>
+  </section>
+
+  <aside>
+    <div class="card host" id="host"></div>
+    <div class="card"><h2>Teams <small>click a wedge to give / take it</small></h2><div id="teams"></div>
+      <div class="row"><button class="ghost" id="swapBtn">Swap sides</button><button class="ghost" id="newGame">New game</button></div></div>
+    <div class="card"><h2>Questions <small id="qcount"></small></h2>
+      <div id="cats"></div>
+      <div class="row" style="margin-top:10px"><button class="ghost" id="addCat">Add category</button></div>
+      <h2 style="margin-top:16px;font-size:18px">Import</h2>
+      <div style="font-size:15px;color:var(--slate)">Paste rows as <b>category, question, answer</b> (CSV or tab-separated from a sheet), or the Trivia wheel's “Copy full setup as JSON”. Replaces the current questions.</div>
+      <textarea id="paste" rows="4" placeholder="The 2010s, Who had the most HR of the 2010s?, Nelson Cruz (347)"></textarea>
+      <div class="row"><button class="ghost" id="importBtn">Load pasted</button><button class="ghost" id="exportBtn">Copy as CSV</button><button class="ghost" id="resetQs">Restore default set</button></div>
+      <div class="msg" id="ioMsg"></div>
+    </div>
+    <div class="card set"><h2>Rules</h2>
+      <label><input type="checkbox" id="keepTurn"> A correct answer keeps the turn (classic Trivial Pursuit)</label>
+      <label>Wedges to win <input type="number" id="toWin" min="1" max="12"> <span id="toWinNote" style="color:var(--slate)"></span></label>
+      <label>Spin length <input type="number" id="spinSec" min="2" max="12" step="0.5"> seconds</label>
+      <label><input type="checkbox" id="autoQ"> Show the question automatically when the wheel stops</label>
+      <label><input type="checkbox" id="autoWin"> Go to the winner screen automatically</label>
+    </div>
+  </aside>
+</main>
+
+<script src="tp.js?v=20261211.1"></script>
+<script>
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = TP.esc, params = new URLSearchParams(location.search);
+  const KEY = 'tp-control-v1';
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  // ── state ──
+  function fresh() {
+    return { cats: TP.defaultCats(), teams: TP.DEFAULT_TEAMS(), won: {}, used: {}, turn: 0, scene: 'title', q: null, spin: null, sfx: { n: 0, kind: null, t: 0 },
+      winner: null, on: true, scores: true, hist: [], room: params.get('room') || 'tb',
+      opts: { keepTurn: false, toWin: 6, spinSec: 5, autoQ: true, autoWin: true } };
+  }
+  let st;
+  try { st = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  if (!st || !st.cats || !st.teams) st = fresh();
+  st.opts = Object.assign(fresh().opts, st.opts);
+  if (params.get('room')) st.room = params.get('room');
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+
+  const live = () => st.cats.filter(c => c.qs.some(q => q.q.trim()));
+  const need = () => Math.max(1, Math.min(st.opts.toWin || 99, live().length));
+  const wonOf = t => (st.won[t.id] || []).filter(id => live().some(c => c.id === id));
+  const atBat = () => st.teams[st.turn] || st.teams[0];
+  const catOf = id => st.cats.find(c => c.id === id);
+  const qOf = () => st.q && catOf(st.q.cat)?.qs.find(q => q.id === st.q.qid);
+
+  // ── wire payload ──
+  let seq = Date.now();
+  function payload() {
+    const q = qOf();
+    return { app: 'tp', seq: ++seq, build: TP.BUILD, on: st.on, scores: st.scores, scene: st.scene, turn: st.turn, need: need(), winner: st.winner,
+      cats: live().map(c => ({ id: c.id, name: c.name, color: c.color })),
+      teams: st.teams.map(t => ({ id: t.id, name: t.name, color: t.color, side: t.side, won: wonOf(t) })),
+      q: st.q && q ? { id: q.id, cat: st.q.cat, team: st.q.team, text: q.q, revealed: st.q.revealed, result: st.q.result,
+        answer: st.q.revealed || st.q.result ? q.a : null } : null,
+      spin: st.spin, sfx: st.sfx };
+  }
+  const setStatus = (m, c) => { $('status').textContent = m; $('status').className = c; };
+  const publish = TP.publisher(TP.hubOf(params), () => st.room, setStatus);
+  const stage = TP.createStage($('pv'), { sound: false });
+  const fitPv = () => { stage.el.style.transform = `scale(${$('pv').clientWidth / 1920})`; };
+  new ResizeObserver(fitPv).observe($('pv'));
+  let pubTimer = 0;
+  function commit(now) {
+    save(); render();
+    const p = payload(); stage.render(p);
+    clearTimeout(pubTimer);
+    if (now) publish(p); else pubTimer = setTimeout(() => publish(payload()), 350);  // typing in the editor batches up
+  }
+  const snap = () => { st.hist.push(JSON.stringify({ won: st.won, used: st.used, turn: st.turn, scene: st.scene, q: st.q, winner: st.winner, spin: st.spin })); if (st.hist.length > 40) st.hist.shift(); };
+
+  // ── game actions ──
+  let spinTimer = 0, winTimer = 0;
+  function needed(t) { const w = wonOf(t); return live().filter(c => !w.includes(c.id)); }
+  function spin() {
+    if (st.scene === 'win' || st.spin && Date.now() < st.spin.t0 + st.spin.dur * 1000) return;
+    const cats = live(), pool = needed(atBat());
+    if (cats.length < 2 || !pool.length) return;
+    snap();
+    const pick = pool[Math.floor(Math.random() * pool.length)], i = cats.indexOf(pick), seg = 360 / cats.length;
+    const a = i * seg + seg * (0.18 + Math.random() * 0.64), target = (360 - a) % 360;
+    const from = st.spin ? st.spin.rot : 0, cur = ((from % 360) + 360) % 360;
+    const rot = from + ((target - cur + 360) % 360) + 360 * Math.max(3, Math.round(st.opts.spinSec * 1.1));
+    st.spin = { from, rot, t0: Date.now() + 250, dur: +st.opts.spinSec, cat: pick.id };
+    st.scene = 'board'; st.q = null; st.winner = null;
+    commit(true);
+    clearTimeout(spinTimer);
+    if (st.opts.autoQ) spinTimer = setTimeout(() => ask(pick.id, true), st.spin.dur * 1000 + 1900);
+  }
+  function ask(catId, fromSpin) {
+    const c = catOf(catId); if (!c) return;
+    if (!fromSpin) snap();
+    clearTimeout(spinTimer);
+    const qs = c.qs.filter(q => q.q.trim());
+    let used = st.used[c.id] || [], pool = qs.filter(q => !used.includes(q.id));
+    if (!pool.length) { used = []; pool = qs; }
+    const q = pool[Math.floor(Math.random() * pool.length)];
+    st.used[c.id] = [...used, q.id];
+    st.q = { cat: c.id, qid: q.id, team: atBat().id, revealed: false, result: null };
+    st.scene = 'question';
+    commit(true);
+  }
+  function reveal() { if (!st.q || st.q.result) return; snap(); st.q.revealed = !st.q.revealed; commit(true); }
+  function judge(right) {
+    if (!st.q || st.q.result) return;
+    snap();
+    const t = st.teams.find(x => x.id === st.q.team) || atBat();
+    st.q.result = right ? 'right' : 'wrong'; st.q.revealed = true;
+    if (right) { const w = st.won[t.id] = st.won[t.id] || []; if (!w.includes(st.q.cat)) w.push(st.q.cat); }
+    st.sfx = { n: (st.sfx?.n || 0) + 1, kind: right ? 'right' : 'wrong', t: Date.now() };
+    const won = wonOf(t).length >= need();
+    if (won) st.winner = t.id;
+    else if (!(right && st.opts.keepTurn)) st.turn = (st.turn + 1) % st.teams.length;
+    if (st.scene !== 'question') st.scene = 'question';
+    commit(true);
+    if ($('soundHere').checked) stage.play(right ? 'right' : 'wrong');
+    clearTimeout(winTimer);
+    if (won && st.opts.autoWin) winTimer = setTimeout(() => { st.scene = 'win'; commit(true); }, 3200);
+  }
+  function pass() { snap(); st.turn = (st.turn + 1) % st.teams.length; commit(true); }
+  function undo() {
+    const h = st.hist.pop(); if (!h) return;
+    clearTimeout(spinTimer); clearTimeout(winTimer);
+    Object.assign(st, JSON.parse(h)); commit(true);
+  }
+  function scene(s) {
+    if (s === 'question' && !st.q) return;
+    if (s === 'win' && !st.winner) { const best = [...st.teams].sort((a, b) => wonOf(b).length - wonOf(a).length)[0]; st.winner = best.id; }
+    snap(); clearTimeout(spinTimer); st.scene = s; commit(true);
+  }
+
+  // ── render the control ──
+  function render() {
+    const cats = live(), at = atBat(), q = qOf(), spinning = st.spin && Date.now() < st.spin.t0 + st.spin.dur * 1000;
+    document.querySelectorAll('[data-scene]').forEach(b => b.classList.toggle('on', b.dataset.scene === st.scene));
+    $('onAir').checked = st.on; $('scOn').checked = st.scores; $('room').value = st.room;
+    $('spinBtn').innerHTML = `Spin · ${esc(at.name)} <kbd>Space</kbd>`;
+    $('spinBtn').disabled = cats.length < 2 || !needed(at).length || st.scene === 'win';
+    $('revealBtn').disabled = !st.q || !!st.q.result;
+    $('revealBtn').innerHTML = (st.q && st.q.revealed && !st.q.result ? 'Hide answer' : 'Reveal answer') + ' <kbd>A</kbd>';
+    $('rightBtn').disabled = $('wrongBtn').disabled = !st.q || !!st.q.result;
+    $('newQBtn').disabled = !st.q || !!st.q.result;
+    $('undoBtn').disabled = !st.hist.length;
+    const w = wonOf(at);
+    $('picks').innerHTML = cats.map(c => {
+      const left = c.qs.filter(x => x.q.trim() && !(st.used[c.id] || []).includes(x.id)).length;
+      return `<button data-pick="${c.id}" style="--c:${esc(c.color)}">${w.includes(c.id) ? '✓ ' : ''}${esc(c.name)}<span>${left} unused</span></button>`;
+    }).join('');
+    // host card
+    if (st.q && q) {
+      const c = catOf(st.q.cat), t = st.teams.find(x => x.id === st.q.team);
+      $('host').innerHTML = `<h2>On the board <small>for ${esc(t?.name || '')}</small></h2><span class="cat" style="--c:${esc(c.color)}">${esc(c.name)}</span>
+        <div class="q">${esc(q.q)}</div><div class="a"><small>ANSWER · ${st.q.result ? (st.q.result === 'right' ? 'MARKED CORRECT' : 'MARKED WRONG') : st.q.revealed ? 'SHOWING ON SCREEN' : 'HOST ONLY'}</small>${esc(q.a || '(no answer given)')}</div>`;
+    } else if (spinning) {
+      $('host').innerHTML = `<h2>Spinning…</h2><div class="empty">Landing on <b>${esc(catOf(st.spin.cat)?.name)}</b>${st.opts.autoQ ? ' · question comes up when it stops' : ''}</div>`;
+    } else {
+      $('host').innerHTML = `<h2>On the board</h2><div class="empty">${esc(at.name)} at bat. Spin the wheel or pick a category.</div>`;
+    }
+    // teams
+    $('teams').innerHTML = st.teams.map((t, i) => `<div class="team ${i === st.turn ? 'at' : ''}">
+      <input type="color" value="${esc(t.color)}" data-team="${i}" data-k="color" aria-label="Team colour">
+      <input type="text" value="${esc(t.name)}" data-team="${i}" data-k="name" aria-label="Team name">
+      <div class="row"><select class="side" data-team="${i}" data-k="side"><option value="left">Left</option><option value="right">Right</option></select>
+        <button class="${i === st.turn ? 'on' : 'ghost'}" data-atbat="${i}">${i === st.turn ? 'At bat' : 'Set at bat'}</button></div>
+      <div class="wedges">${cats.map(c => `<button class="${wonOf(t).includes(c.id) ? 'got' : ''}" style="--c:${esc(c.color)}" data-wedge="${i}" data-cat="${c.id}">${esc(c.name)}</button>`).join('')}
+        <b style="margin-left:auto">${wonOf(t).length}/${need()}</b></div></div>`).join('');
+    st.teams.forEach((t, i) => { $('teams').querySelector(`select[data-team="${i}"]`).value = t.side; });
+    // settings
+    $('keepTurn').checked = st.opts.keepTurn; $('toWin').value = need(); $('spinSec').value = st.opts.spinSec;
+    $('autoQ').checked = st.opts.autoQ; $('autoWin').checked = st.opts.autoWin;
+    $('toWinNote').textContent = `of ${cats.length} categories`;
+    const total = cats.reduce((s, c) => s + c.qs.filter(x => x.q.trim()).length, 0);
+    $('qcount').textContent = `${cats.length} categories · ${total} questions`;
+    if (!editing) renderCats();
+  }
+  const open = new Set();
+  let editing = false;
+  function renderCats() {
+    $('cats').innerHTML = st.cats.map((c, i) => {
+      const used = st.used[c.id] || [], n = c.qs.filter(q => q.q.trim()).length;
+      return `<details class="cat" style="--c:${esc(c.color)}" data-cid="${c.id}" ${open.has(c.id) ? 'open' : ''}>
+        <summary><b>${esc(c.name) || 'Untitled'}</b><span>${n - used.filter(id => c.qs.some(q => q.id === id)).length} of ${n} unused</span></summary>
+        <div class="cbody"><div class="row" style="margin-bottom:8px"><input type="color" value="${esc(c.color)}" data-cat="${i}" data-k="color">
+          <input type="text" value="${esc(c.name)}" data-cat="${i}" data-k="name" style="flex:1">
+          <button class="x" data-delcat="${i}">Delete</button></div>
+          ${c.qs.map((q, j) => `<div class="qrow"><span class="n ${used.includes(q.id) ? 'used' : ''}" title="${used.includes(q.id) ? 'already asked' : ''}">${j + 1}</span>
+            <textarea rows="2" data-cat="${i}" data-q="${j}" data-k="q" placeholder="Question">${esc(q.q)}</textarea>
+            <textarea rows="2" data-cat="${i}" data-q="${j}" data-k="a" placeholder="Answer">${esc(q.a)}</textarea></div>`).join('')}
+          <div class="row"><button class="ghost" data-addq="${i}">Add question</button><button class="ghost" data-resetused="${i}">Mark all unused</button></div></div></details>`;
+    }).join('');
+  }
+
+  // ── events ──
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if (d.scene) scene(d.scene);
+    else if (d.pick) ask(d.pick);
+    else if (d.atbat != null) { snap(); st.turn = +d.atbat; commit(true); }
+    else if (d.wedge != null) {
+      snap(); const t = st.teams[+d.wedge], w = st.won[t.id] = st.won[t.id] || [];
+      const k = w.indexOf(d.cat); if (k >= 0) w.splice(k, 1); else w.push(d.cat);
+      if (st.winner && wonOf(st.teams.find(x => x.id === st.winner)).length < need()) st.winner = null;
+      commit(true);
+    }
+    else if (d.delcat != null) { if (b.textContent !== 'Sure?') { b.textContent = 'Sure?'; setTimeout(() => { b.textContent = 'Delete'; }, 2500); return; } st.cats.splice(+d.delcat, 1); commit(true); }
+    else if (d.addq != null) { const c = st.cats[+d.addq]; c.qs.push({ id: TP.uid(), q: '', a: '' }); open.add(c.id); commit(); }
+    else if (d.resetused != null) { st.used[st.cats[+d.resetused].id] = []; commit(); }
+  });
+  $('cats').addEventListener('toggle', e => { const d = e.target; if (d.dataset?.cid) d.open ? open.add(d.dataset.cid) : open.delete(d.dataset.cid); }, true);
+  $('cats').addEventListener('focusin', () => { editing = true; });
+  $('cats').addEventListener('focusout', () => { editing = false; setTimeout(() => { if (!editing) renderCats(); }, 0); });
+  $('cats').addEventListener('input', e => {
+    const el = e.target, d = el.dataset; if (d.cat == null) return;
+    const c = st.cats[+d.cat];
+    if (d.q != null) c.qs[+d.q][d.k] = el.value; else c[d.k] = el.value;
+    if (d.k === 'name') el.closest('details').querySelector('summary b').textContent = el.value || 'Untitled';
+    if (d.k === 'color') el.closest('details').style.setProperty('--c', el.value);
+    commit();
+  });
+  $('teams').addEventListener('input', e => { const el = e.target, d = el.dataset; if (d.team == null || el.tagName === 'SELECT') return; st.teams[+d.team][d.k] = el.value; save(); const p = payload(); stage.render(p); clearTimeout(pubTimer); pubTimer = setTimeout(() => publish(payload()), 350); });
+  $('teams').addEventListener('change', e => {
+    const el = e.target, d = el.dataset; if (d.team == null) return;
+    st.teams[+d.team][d.k] = el.value;
+    if (d.k === 'side') { const o = st.teams[1 - +d.team]; if (o) o.side = el.value === 'left' ? 'right' : 'left'; }
+    commit(true);
+  });
+  $('swapBtn').onclick = () => { st.teams.forEach(t => { t.side = t.side === 'left' ? 'right' : 'left'; }); commit(true); };
+  $('newGame').onclick = e => {
+    const b = e.target; if (b.textContent !== 'Sure? Click again') { b.textContent = 'Sure? Click again'; setTimeout(() => { b.textContent = 'New game'; }, 3000); return; }
+    b.textContent = 'New game';
+    clearTimeout(spinTimer); clearTimeout(winTimer);
+    Object.assign(st, { won: {}, used: {}, turn: 0, scene: 'title', q: null, spin: null, winner: null, hist: [] });
+    commit(true);
+  };
+  $('addCat').onclick = () => { const c = { id: TP.uid(), name: 'New category', color: TP.CAT_COLORS[st.cats.length % 6], qs: [{ id: TP.uid(), q: '', a: '' }] }; st.cats.push(c); open.add(c.id); commit(true); };
+  $('spinBtn').onclick = spin; $('revealBtn').onclick = reveal; $('rightBtn').onclick = () => judge(true); $('wrongBtn').onclick = () => judge(false);
+  $('passBtn').onclick = pass; $('undoBtn').onclick = undo; $('newQBtn').onclick = () => { if (st.q && !st.q.result) ask(st.q.cat); };
+  $('onAir').onchange = e => { st.on = e.target.checked; commit(true); };
+  $('scOn').onchange = e => { st.scores = e.target.checked; commit(true); };
+  $('guide').onchange = e => stage.el.classList.toggle('guide-on', e.target.checked);
+  stage.el.classList.add('guide-on');
+  $('keepTurn').onchange = e => { st.opts.keepTurn = e.target.checked; save(); };
+  $('autoQ').onchange = e => { st.opts.autoQ = e.target.checked; save(); };
+  $('autoWin').onchange = e => { st.opts.autoWin = e.target.checked; save(); };
+  $('toWin').onchange = e => { st.opts.toWin = Math.max(1, +e.target.value || 6); commit(true); };
+  $('spinSec').onchange = e => { st.opts.spinSec = Math.min(12, Math.max(2, +e.target.value || 5)); save(); };
+  $('room').onchange = e => { st.room = e.target.value.trim().replace(/[^\w-]/g, '') || 'tb'; commit(true); };
+
+  const displayUrl = () => new URL(`display.html?room=${encodeURIComponent(st.room)}`, location.href).href;
+  $('openDisp').onclick = () => window.open(displayUrl(), 'tp-display', 'width=1280,height=720');
+  $('copyUrl').onclick = async () => { const u = displayUrl(); try { await navigator.clipboard.writeText(u); setStatus('OBS URL copied: ' + u, 'ok'); } catch { prompt('OBS Browser Source URL (1920×1080):', u); } };
+
+  // import / export
+  function parseCSV(t) {
+    const rows = []; let r = [], f = '', q = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) { if (c === '"' && t[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+      else if (c === '"') q = true;
+      else if (c === ',' || c === '\t') { r.push(f); f = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; r.push(f); rows.push(r); r = []; f = ''; }
+      else f += c;
+    }
+    r.push(f); rows.push(r);
+    return rows.map(x => x.map(y => y.trim())).filter(x => x.length >= 2 && x[0] && x[1]);
+  }
+  function importText(text) {
+    text = text.replace(/^﻿/, '').trim(); if (!text) throw Error('Nothing to load.');
+    let cats = [];
+    if (text[0] === '{' || text[0] === '[') {
+      const j = JSON.parse(text);
+      const src = Array.isArray(j) ? null : j.cats;
+      if (src) cats = src.map(c => ({ name: c.name, qs: (c.qs || []).map(q => ({ q: q.q ?? q.question, a: q.a ?? q.answer })) }));
+      else for (const o of j) { const n = o.category ?? o.Category; let c = cats.find(x => x.name === n); if (!c) cats.push(c = { name: n, qs: [] }); c.qs.push({ q: o.question ?? o.Question, a: o.answer ?? o.Answer }); }
+    } else {
+      let rows = parseCSV(text); if (rows.length && /^category$/i.test(rows[0][0])) rows = rows.slice(1);
+      for (const r of rows) { let c = cats.find(x => x.name.toLowerCase() === r[0].toLowerCase()); if (!c) cats.push(c = { name: r[0], qs: [] }); c.qs.push({ q: r[1], a: r.slice(2).join(', ') }); }
+    }
+    cats = cats.filter(c => c.name && c.qs.length);
+    if (!cats.length) throw Error('No rows with a category and a question.');
+    if (cats.length > 12) throw Error(`That's ${cats.length} categories; the wheel holds 12.`);
+    return cats.map((c, i) => ({ id: TP.uid(), name: String(c.name), color: TP.CAT_COLORS[i % 6], qs: c.qs.filter(q => q.q).map(q => ({ id: TP.uid(), q: String(q.q).trim(), a: String(q.a ?? '').trim() })) }));
+  }
+  const io = (m, err) => { $('ioMsg').textContent = m; $('ioMsg').className = 'msg' + (err ? ' err' : ''); };
+  function loadCats(cats, label) {
+    st.cats = cats; Object.assign(st, { won: {}, used: {}, q: null, spin: null, winner: null, hist: [], scene: 'title' });
+    io(`${label}: ${cats.length} categories, ${cats.reduce((s, c) => s + c.qs.length, 0)} questions. Scores reset.`); commit(true);
+  }
+  $('importBtn').onclick = () => { try { loadCats(importText($('paste').value), 'Loaded'); $('paste').value = ''; } catch (err) { io("Couldn't read that. " + err.message, true); } };
+  $('resetQs').onclick = e => { const b = e.target; if (b.textContent !== 'Sure? Click again') { b.textContent = 'Sure? Click again'; setTimeout(() => { b.textContent = 'Restore default set'; }, 3000); return; } b.textContent = 'Restore default set'; loadCats(TP.defaultCats(), 'Default set restored'); };
+  $('exportBtn').onclick = async () => {
+    const cq = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    const csv = 'category,question,answer\n' + st.cats.flatMap(c => c.qs.filter(q => q.q.trim()).map(q => [c.name, q.q, q.a].map(cq).join(','))).join('\n');
+    try { await navigator.clipboard.writeText(csv); io('Copied as CSV.'); } catch { $('paste').value = csv; io('Put in the box above — select and copy.'); }
+  };
+
+  // keyboard (Stream Deck hotkeys work too)
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    const map = { ' ': spin, a: reveal, c: () => judge(true), x: () => judge(false), p: pass, z: undo, n: () => $('newQBtn').click(),
+      t: () => scene('title'), b: () => scene('board'), q: () => scene('question') };
+    if (map[k]) { e.preventDefault(); map[k](); }
+  });
+
+  // keep the buttons honest while a spin runs; resend state every 45s so a just-opened display catches up
+  setInterval(() => { if (st.spin && Date.now() < st.spin.t0 + st.spin.dur * 1000 + 1500) render(); }, 500);
+  setInterval(() => publish(payload()), 45000);
+  document.fonts.ready.then(() => { stage.render(payload()); });
+  commit(true);
+})();
+</script>
+</body>
+</html>
