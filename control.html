@@ -3,159 +3,273 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MLB Trivial Pursuit · Control</title>
+<title>Talkin' Baseball Game Night · Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tp.css?v=20261211.1">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Bebas+Neue&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/savant.css?v=20261211.2">
+<link rel="stylesheet" href="tp.css?v=20261211.2">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; background: #e9e2d0; color: var(--ink); font: 500 17px/1.35 var(--cond); }
+  body { margin: 0; background: #e9e2d0; color: #13294b; font: 500 17px/1.35 var(--cond); }
   button, input, select, textarea { font: inherit; color: inherit; }
-  button { cursor: pointer; border: 0; background: var(--navy); color: var(--paper); font: 700 18px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase;
+  button { cursor: pointer; border: 0; background: #173a5e; color: #f6f1e5; font: 700 18px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase;
     padding: 12px 16px 11px; box-shadow: 3px 3px 0 rgba(15,39,66,.3); }
   button:hover { filter: brightness(1.12); } button:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(15,39,66,.3); }
   button:disabled { opacity: .4; cursor: default; filter: none; transform: none; }
-  button.ghost { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 2px var(--rule), 3px 3px 0 rgba(15,39,66,.12); }
-  button.on { background: var(--gold); color: var(--ink); }
+  button.ghost { background: #fbf8f0; color: #13294b; box-shadow: inset 0 0 0 2px rgba(19,41,75,.14), 3px 3px 0 rgba(15,39,66,.12); }
+  button.on { background: #e9b949; color: #13294b; }
   kbd { font: 600 12px/1 ui-monospace, Menlo, monospace; background: rgba(255,255,255,.2); padding: 2px 5px; margin-left: 6px; vertical-align: 2px; }
-  button.ghost kbd { background: var(--paper2); }
-  input[type=text], input[type=number], select, textarea { background: var(--card); border: 2px solid var(--rule); padding: 8px 10px; min-width: 0; }
+  button.ghost kbd, button.on kbd { background: #ece4d2; }
+  input[type=text], input[type=number], input[type=search], select, textarea { background: #fbf8f0; border: 2px solid rgba(19,41,75,.14); padding: 8px 10px; min-width: 0; }
   textarea { width: 100%; resize: vertical; }
-  header { display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: var(--navy); color: var(--paper); border-bottom: 5px solid var(--gold); flex-wrap: wrap; }
-  header img { height: 52px; }
-  header h1 { font: 700 28px/1 var(--head); text-transform: uppercase; margin: 0 auto 0 0; }
-  header h1 small { display: block; font: 700 13px/1 var(--cond); letter-spacing: .18em; color: var(--gold); margin-bottom: 4px; }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 20px; background: #173a5e; color: #f6f1e5; border-bottom: 5px solid #e9b949; flex-wrap: wrap; }
+  header .lp { background: #fff; padding: 3px 8px; display: flex; box-shadow: 3px 3px 0 rgba(0,0,0,.25); }
+  header .lp img { height: 46px; }
+  header h1 { font: 700 26px/1 var(--head); text-transform: uppercase; margin: 0 auto 0 0; }
+  header h1 small { display: block; font: 700 13px/1 var(--cond); letter-spacing: .18em; color: #e9b949; margin-bottom: 4px; }
   header label { font: 700 14px/1 var(--cond); letter-spacing: .12em; display: flex; align-items: center; gap: 8px; }
-  header input { width: 110px; color: var(--ink); }
-  #status { font: 600 14px/1.2 var(--cond); letter-spacing: .04em; max-width: 280px; }
+  header input { width: 100px; color: #13294b; }
+  #status { font: 600 14px/1.2 var(--cond); letter-spacing: .04em; max-width: 260px; }
   #status.ok { color: #9be3b4; } #status.bad { color: #ff9b8f; }
-  main { display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 20px; padding: 18px 20px 40px; align-items: start; }
-  .pv { position: relative; width: 100%; aspect-ratio: 16/9; background: #2a3440; overflow: hidden; box-shadow: 6px 6px 0 rgba(15,39,66,.2); }
-  .pvbar { display: flex; gap: 10px; align-items: center; margin: 10px 0 0; flex-wrap: wrap; font: 600 15px var(--cond); }
+  #hideBtn { background: #c8102e; color: #fff; }
+  #hideBtn.hidden { background: #1d7f45; }
+  .games { display: flex; gap: 0; padding: 0 20px; background: #0f2742; }
+  .games button { background: transparent; box-shadow: none; color: #b9c6d4; font: 700 20px/1 var(--head); padding: 14px 22px 12px; border-bottom: 5px solid transparent; }
+  .games button.on { color: #fff; border-bottom-color: #e9b949; background: rgba(255,255,255,.06); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 540px; gap: 20px; padding: 18px 20px 40px; align-items: start; }
+  .pv { position: relative; width: 100%; aspect-ratio: 16/9; background: #1c242d; overflow: hidden; box-shadow: 6px 6px 0 rgba(15,39,66,.2); }
+  .pv.dim::after { content: 'GRAPHICS HIDDEN'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 34px var(--head); color: #fff; background: rgba(200,16,46,.35); letter-spacing: .1em; }
+  .pvbar { display: flex; gap: 14px; align-items: center; margin: 10px 0 0; flex-wrap: wrap; font: 600 15px var(--cond); }
   .pvbar label { display: flex; gap: 6px; align-items: center; }
-  .card { background: var(--card); padding: 16px 18px; box-shadow: 5px 5px 0 rgba(15,39,66,.14); border-top: 5px solid var(--navy); margin-bottom: 18px; }
+  .card { background: #fbf8f0; padding: 16px 18px; box-shadow: 5px 5px 0 rgba(15,39,66,.14); border-top: 5px solid #173a5e; margin-bottom: 18px; }
   .card h2 { font: 700 22px/1 var(--head); text-transform: uppercase; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
-  .card h2 small { font: 600 14px var(--cond); letter-spacing: .06em; text-transform: none; color: var(--slate); margin-left: auto; }
+  .card h2 small { font: 600 14px var(--cond); letter-spacing: .06em; text-transform: none; color: #5d6e82; margin-left: auto; }
   .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
-  .acts button { padding: 16px 10px 14px; font-size: 20px; }
-  #spinBtn { grid-column: span 2; background: var(--gold); color: var(--ink); font: 700 30px/1 var(--head); }
-  #rightBtn { background: var(--green); } #wrongBtn { background: var(--red); }
+  .acts button { padding: 16px 10px 14px; font-size: 19px; }
+  .acts .big { grid-column: span 2; background: #e9b949; color: #13294b; font: 700 28px/1 var(--head); }
+  .acts .good { background: #1d7f45; } .acts .bad { background: #c8102e; }
   .scenes { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .scenes button { flex: 1; }
   .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
   .picks button { background: var(--c); font-size: 15px; text-transform: none; letter-spacing: .02em; line-height: 1.1; padding: 10px 8px; text-align: left; min-height: 52px; }
   .picks button span { display: block; font-size: 12px; opacity: .85; margin-top: 3px; }
-  .host .cat { display: inline-block; color: #fff; font: 700 15px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; padding: 6px 10px 5px; background: var(--c, var(--slate)); }
-  .host .q { font: 600 26px/1.2 var(--cond); margin: 12px 0; white-space: pre-line; }
-  .host .a { background: var(--navy); color: var(--paper); padding: 12px 14px; font: 700 26px/1.15 var(--head); border-left: 8px solid var(--gold); }
-  .host .a small { display: block; font: 700 12px/1 var(--cond); letter-spacing: .18em; color: var(--gold); margin-bottom: 6px; }
-  .host .empty { color: var(--slate); }
-  .team { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center; padding: 10px; border: 2px solid var(--rule); margin-bottom: 10px; }
-  .team.at { border-color: var(--gold); background: #fdf3d6; }
-  .team input[type=color] { width: 44px; height: 40px; padding: 2px; border: 2px solid var(--rule); background: var(--card); }
-  .team .tn { font: 700 20px var(--head); }
-  .team .wedges { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
-  .team .wedges button { font-size: 13px; text-transform: none; letter-spacing: .02em; padding: 6px 9px 5px; background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--c); }
+  .host .cat { display: inline-block; color: #fff; font: 700 15px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; padding: 6px 10px 5px; background: var(--c, #5d6e82); }
+  .host .q { font: 600 24px/1.2 var(--cond); margin: 12px 0; white-space: pre-line; text-transform: uppercase; }
+  .host .a { background: #173a5e; color: #f6f1e5; padding: 12px 14px; font: 700 26px/1.15 var(--head); border-left: 8px solid #e9b949; display: flex; gap: 12px; align-items: center; }
+  .host .a img { height: 74px; background: rgba(255,255,255,.08); }
+  .host .a small { display: block; font: 700 12px/1 var(--cond); letter-spacing: .18em; color: #e9b949; margin-bottom: 6px; }
+  .host .empty { color: #5d6e82; }
+  .phrow { display: flex; gap: 10px; align-items: center; margin-top: 8px; font-size: 15px; color: #5d6e82; }
+  .team { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center; padding: 10px; border: 2px solid rgba(19,41,75,.14); margin-bottom: 10px; }
+  .team.at { border-color: #e9b949; background: #fdf3d6; }
+  .team input[type=color] { width: 44px; height: 40px; padding: 2px; border: 2px solid rgba(19,41,75,.14); background: #fbf8f0; }
+  .team .wedges { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .team .wedges button { font-size: 13px; text-transform: none; letter-spacing: .02em; padding: 6px 9px 5px; background: transparent; color: #13294b; box-shadow: inset 0 0 0 2px var(--c); }
   .team .wedges button.got { background: var(--c); color: #fff; }
+  .team .wedges .sm { box-shadow: inset 0 0 0 2px #5d6e82; min-width: 40px; }
+  .team .wedges b { font: 700 26px var(--head); margin: 0 6px; }
   .team .side { width: 92px; }
-  details.cat { border: 2px solid var(--rule); border-left: 10px solid var(--c); margin-bottom: 8px; background: #fff; }
+  details.cat { border: 2px solid rgba(19,41,75,.14); border-left: 10px solid var(--c); margin-bottom: 8px; background: #fff; }
   details.cat summary { cursor: pointer; padding: 8px 10px; display: flex; gap: 8px; align-items: center; font-weight: 700; }
   details.cat summary b { flex: 1; }
-  details.cat summary span { color: var(--slate); font-size: 14px; }
+  details.cat summary span { color: #5d6e82; font-size: 14px; }
   .cbody { padding: 0 10px 10px; }
   .qrow { display: grid; grid-template-columns: 22px 1fr 34%; gap: 6px; margin-bottom: 6px; align-items: start; }
-  .qrow .n { color: var(--slate); font-size: 14px; padding-top: 8px; text-align: right; }
+  .qrow .n { color: #5d6e82; font-size: 14px; padding-top: 8px; text-align: right; }
   .qrow .n.used { text-decoration: line-through; }
   .qrow textarea { min-height: 40px; font-size: 15px; line-height: 1.25; field-sizing: content; }
-  .x { padding: 6px 10px; font-size: 14px; background: transparent; color: var(--red); box-shadow: inset 0 0 0 2px var(--red); }
+  .x { padding: 6px 10px; font-size: 14px; background: transparent; color: #c8102e; box-shadow: inset 0 0 0 2px #c8102e; }
   .set label { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
   .set input[type=number] { width: 70px; }
-  .msg { font-weight: 700; margin-top: 8px; } .msg.err { color: var(--red); }
-  .keys { font: 500 14px var(--cond); color: var(--slate); margin-top: 10px; }
+  .msg { font-weight: 700; margin-top: 8px; } .msg.err { color: #c8102e; } .msg.ok { color: #1d7f45; }
+  .keys { font: 500 14px var(--cond); color: #5d6e82; margin-top: 10px; }
+  .g-only { display: none; } body[data-game=tp] .g-tp, body[data-game=sv] .g-sv, body[data-game=pp] .g-pp { display: block; }
+  body[data-game=tp] .acts.g-tp, body[data-game=sv] .acts.g-sv, body[data-game=pp] .acts.g-pp, body[data-game=tp] .picks.g-tp { display: grid; }
+  .ladder { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow: auto; border: 2px solid rgba(19,41,75,.14); background: #fff; }
+  .ladder li { display: flex; gap: 10px; padding: 7px 10px; border-bottom: 1px solid rgba(19,41,75,.08); font-size: 16px; cursor: pointer; }
+  .ladder li .n { color: #5d6e82; width: 22px; text-align: right; }
+  .ladder li.used { background: #fdf3d6; } .ladder li.now { background: #e9b949; font-weight: 700; }
+  .ladder li .t { color: #5d6e82; margin-left: auto; text-align: right; }
+  .who { display: flex; gap: 12px; align-items: center; background: #173a5e; color: #fff; padding: 10px 12px; margin-bottom: 10px; }
+  .who img { height: 80px; background: rgba(255,255,255,.08); }
+  .who b { font: 700 28px/1 var(--head); text-transform: uppercase; display: block; }
+  .who span { font-size: 15px; color: #b9c6d4; }
+  .results { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; max-height: 220px; overflow: auto; }
+  .results button { text-align: left; text-transform: none; letter-spacing: 0; font-size: 16px; }
+  .pplist { columns: 2; font-size: 15px; max-height: 360px; overflow: auto; border: 2px solid rgba(19,41,75,.14); background: #fff; padding: 6px 10px; }
+  .pplist div { break-inside: avoid; padding: 2px 0; }
+  .pplist .got { color: #fff; background: var(--tc); padding: 2px 6px; }
+  #guess { font-size: 24px; flex: 1; }
   @media (max-width: 1200px) { main { grid-template-columns: 1fr; } }
 </style>
 </head>
-<body>
+<body data-game="tp">
 <header>
-  <img src="assets/logo.png" alt="">
-  <h1><small>TALKIN' BASEBALL · CONTROL</small>MLB Trivial Pursuit</h1>
+  <span class="lp"><img src="assets/logo.png" alt=""></span>
+  <h1><small>TALKIN' BASEBALL × JM BASEBALL · CONTROL</small>Game Night</h1>
   <label>ROOM <input type="text" id="room" spellcheck="false"></label>
   <button class="ghost" id="openDisp">Open display</button>
   <button class="ghost" id="copyUrl">Copy OBS URL</button>
+  <button id="hideBtn">Hide graphics <kbd>H</kbd></button>
   <span id="status"></span>
 </header>
+<nav class="games">
+  <button data-game="tp">Trivial Pursuit</button>
+  <button data-game="sv">Savant Guess Who</button>
+  <button data-game="pp">MLB Pinpoint</button>
+</nav>
 
 <main>
   <section>
     <div class="pv" id="pv"></div>
     <div class="pvbar">
-      <label><input type="checkbox" id="guide" checked> Show 4-shot guide in preview</label>
+      <label><input type="checkbox" id="guide" checked> Show cam boxes in preview</label>
       <label><input type="checkbox" id="onAir" checked> Centre panel on air</label>
       <label><input type="checkbox" id="scOn" checked> Scores on air</label>
       <label><input type="checkbox" id="soundHere"> Play sounds on this computer</label>
     </div>
-    <div class="scenes">
-      <button class="ghost" data-scene="title">Title <kbd>T</kbd></button>
-      <button class="ghost" data-scene="board">Wheel <kbd>B</kbd></button>
-      <button class="ghost" data-scene="question">Question <kbd>Q</kbd></button>
-      <button class="ghost" data-scene="win">Winner</button>
+
+    <!-- Trivial Pursuit -->
+    <div class="scenes g-only g-tp">
+      <div class="scenes">
+        <button class="ghost" data-scene="title">Title <kbd>T</kbd></button>
+        <button class="ghost" data-scene="board">Wheel <kbd>B</kbd></button>
+        <button class="ghost" data-scene="question">Question <kbd>Q</kbd></button>
+        <button class="ghost" data-scene="win">Winner</button>
+      </div>
     </div>
-    <div class="acts">
-      <button id="spinBtn">Spin <kbd>Space</kbd></button>
+    <div class="acts g-only g-tp">
+      <button class="big" id="spinBtn">Spin <kbd>Space</kbd></button>
       <button id="revealBtn">Reveal answer <kbd>A</kbd></button>
       <button id="newQBtn" class="ghost">New question <kbd>N</kbd></button>
-      <button id="rightBtn">✓ Correct <kbd>C</kbd></button>
-      <button id="wrongBtn">✗ Wrong <kbd>X</kbd></button>
+      <button class="good" id="rightBtn">✓ Correct <kbd>C</kbd></button>
+      <button class="bad" id="wrongBtn">✗ Wrong <kbd>X</kbd></button>
       <button id="passBtn" class="ghost">Pass turn <kbd>P</kbd></button>
       <button id="undoBtn" class="ghost">Undo <kbd>Z</kbd></button>
     </div>
-    <div class="picks" id="picks"></div>
-    <div class="keys">Spin picks a category the team still needs. Or skip the wheel: click a category above to go straight to its next question.</div>
+    <div class="picks g-only g-tp" id="picks"></div>
+    <div class="keys g-only g-tp">Spin picks a category the team still needs. Or skip the wheel: click a category above to go straight to its next question.</div>
+
+    <!-- Savant Guess Who -->
+    <div class="acts g-only g-sv">
+      <button class="big" id="svNext">Next clue <kbd>Space</kbd></button>
+      <button id="svNew" class="ghost">New player <kbd>N</kbd></button>
+      <button id="svRevealNone" class="ghost">Reveal · nobody <kbd>R</kbd></button>
+      <button class="good" id="svRightA">✓</button>
+      <button class="good" id="svRightB">✓</button>
+      <button class="bad" id="svWrong">✗ Wrong guess <kbd>X</kbd></button>
+      <button id="svUndo" class="ghost">Undo <kbd>Z</kbd></button>
+    </div>
+    <div class="keys g-only g-sv">Wrong guess plays the buzzer and passes the turn. A correct guess scores what the clue counter says: 5 early, down to 1. C = the team at bat got it.</div>
+
+    <!-- Pinpoint -->
+    <div class="g-only g-pp">
+      <div class="card" style="margin-top:16px">
+        <h2>Guess <small id="ppTurn"></small></h2>
+        <div class="row"><input type="search" id="guess" list="ppNames" placeholder="Type a player and press Enter" autocomplete="off"><datalist id="ppNames"></datalist>
+          <button id="ppGo">Enter</button></div>
+        <div class="msg" id="ppMsg"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="bad" id="ppStrike">✗ Strike <kbd>X</kbd></button>
+          <button class="ghost" id="ppClear">Back to board <kbd>B</kbd></button>
+          <button class="ghost" id="ppPass">Pass turn <kbd>P</kbd></button>
+          <button class="ghost" id="ppFull">Reveal full list</button>
+          <button class="ghost" id="ppUndo">Undo <kbd>Z</kbd></button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <aside>
-    <div class="card host" id="host"></div>
-    <div class="card"><h2>Teams <small>click a wedge to give / take it</small></h2><div id="teams"></div>
+    <!-- TP host card -->
+    <div class="card host g-only g-tp" id="host"></div>
+
+    <!-- Savant host -->
+    <div class="card g-only g-sv">
+      <h2>Mystery player <small id="svStatus">loading Savant…</small></h2>
+      <div id="svWho"></div>
+      <div class="row">
+        <select id="svPool"><option value="star">Stars</option><option value="reg">Regulars</option><option value="all">Anyone with a card</option></select>
+        <select id="svType"><option value="">Hitters + pitchers</option><option value="bat">Hitters</option><option value="pit">Pitchers</option></select>
+        <button class="ghost" id="svRandom">Random player</button>
+      </div>
+      <input type="search" id="svSearch" placeholder="…or search a 2026 player" style="width:100%;margin-top:10px" autocomplete="off">
+      <div class="results" id="svResults"></div>
+      <h2 style="margin-top:14px;font-size:18px">Clue ladder <small>click any clue to jump to it</small></h2>
+      <ul class="ladder" id="svLadder"></ul>
+      <div class="set" style="margin-top:8px"><label>Max clues <input type="number" id="svMax" min="4" max="30"></label></div>
+    </div>
+
+    <!-- Pinpoint host -->
+    <div class="card g-only g-pp">
+      <h2>List <small>from jomboytrivia.com</small></h2>
+      <div class="row">
+        <select id="ppSrc"><option value="ppd">MLB Daily (Top 100)</option><option value="ppm">MLB Mini (Top 10)</option></select>
+        <select id="ppDate" style="flex:1"></select>
+        <button id="ppLoad">Load</button>
+      </div>
+      <div class="msg" id="ppLoadMsg"></div>
+      <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">Or paste your own list</summary>
+        <div class="row" style="margin-top:8px"><input type="text" id="ppTitle" placeholder="Title (e.g. Most HR, Yankees)" style="flex:1"><input type="text" id="ppStat" placeholder="Stat (HR)" style="width:90px"></div>
+        <textarea id="ppPaste" rows="5" placeholder="One per line, in rank order:&#10;Babe Ruth, 659&#10;Mickey Mantle, 536" style="margin-top:8px"></textarea>
+        <button class="ghost" id="ppPasteBtn">Use this list</button>
+      </details>
+      <div class="set" style="margin-top:10px"><label>Strikes before a team is out <input type="number" id="ppStrikes" min="1" max="9"></label></div>
+      <h2 style="margin-top:14px;font-size:18px">Answer key <small id="ppCount"></small></h2>
+      <div class="pplist" id="ppList"></div>
+      <div class="row" style="margin-top:10px"><button class="ghost" id="ppNewRound">New round (keep points)</button></div>
+    </div>
+
+    <div class="card"><h2>Teams <small class="g-only g-tp" style="margin-left:auto">click a wedge to give / take it</small></h2><div id="teams"></div>
       <div class="row"><button class="ghost" id="swapBtn">Swap sides</button><button class="ghost" id="newGame">New game</button></div></div>
-    <div class="card"><h2>Questions <small id="qcount"></small></h2>
+
+    <div class="card g-only g-tp"><h2>Questions <small id="qcount"></small></h2>
       <div id="cats"></div>
       <div class="row" style="margin-top:10px"><button class="ghost" id="addCat">Add category</button></div>
       <h2 style="margin-top:16px;font-size:18px">Import</h2>
-      <div style="font-size:15px;color:var(--slate)">Paste rows as <b>category, question, answer</b> (CSV or tab-separated from a sheet), or the Trivia wheel's “Copy full setup as JSON”. Replaces the current questions.</div>
+      <div style="font-size:15px;color:#5d6e82">Paste rows as <b>category, question, answer</b> (CSV or tab-separated from a sheet), or the Trivia wheel's “Copy full setup as JSON”. Replaces the current questions.</div>
       <textarea id="paste" rows="4" placeholder="The 2010s, Who had the most HR of the 2010s?, Nelson Cruz (347)"></textarea>
       <div class="row"><button class="ghost" id="importBtn">Load pasted</button><button class="ghost" id="exportBtn">Copy as CSV</button><button class="ghost" id="resetQs">Restore default set</button></div>
       <div class="msg" id="ioMsg"></div>
     </div>
-    <div class="card set"><h2>Rules</h2>
+    <div class="card set g-only g-tp"><h2>Rules</h2>
       <label><input type="checkbox" id="keepTurn"> A correct answer keeps the turn (classic Trivial Pursuit)</label>
-      <label>Wedges to win <input type="number" id="toWin" min="1" max="12"> <span id="toWinNote" style="color:var(--slate)"></span></label>
+      <label>Wedges to win <input type="number" id="toWin" min="1" max="12"> <span id="toWinNote" style="color:#5d6e82"></span></label>
       <label>Spin length <input type="number" id="spinSec" min="2" max="12" step="0.5"> seconds</label>
       <label><input type="checkbox" id="autoQ"> Show the question automatically when the wheel stops</label>
       <label><input type="checkbox" id="autoWin"> Go to the winner screen automatically</label>
+      <label><input type="checkbox" id="photoAuto"> Show the player's ESPN photo with the answer (when the answer is a player)</label>
     </div>
   </aside>
 </main>
 
-<script src="tp.js?v=20261211.1"></script>
+<script src="https://robsjomboy.github.io/Savant-Spotlight/photos.js"></script>
+<script src="vendor/savant.js?v=20261211.2"></script>
+<script src="tp.js?v=20261211.2"></script>
+<script src="tp-games.js?v=20261211.2"></script>
 <script>
 'use strict';
 (() => {
   const $ = id => document.getElementById(id);
   const esc = TP.esc, params = new URLSearchParams(location.search);
   const KEY = 'tp-control-v1';
-  const clone = o => JSON.parse(JSON.stringify(o));
+  const PH = window.TP_PHOTO;
 
   // ── state ──
   function fresh() {
     return { cats: TP.defaultCats(), teams: TP.DEFAULT_TEAMS(), won: {}, used: {}, turn: 0, scene: 'title', q: null, spin: null, sfx: { n: 0, kind: null, t: 0 },
-      winner: null, on: true, scores: true, hist: [], room: params.get('room') || 'tb',
-      opts: { keepTurn: false, toWin: 6, spinSec: 5, autoQ: true, autoWin: true } };
+      winner: null, on: true, scores: true, hide: false, hist: [], room: params.get('room') || 'tb', game: 'tp', qphoto: {},
+      pts: { sv: {}, pp: {} },
+      sv: { pid: null, ladder: [], n: 0, max: 20, reveal: null, result: null, by: null, got: 0, photo: null, pool: 'star', type: '' },
+      pp: { src: 'ppd', date: '', title: '', stat: '', list: [], found: [], card: null, full: false, strikesMax: 3, strikes: {} },
+      opts: { keepTurn: false, toWin: 6, spinSec: 5, autoQ: true, autoWin: true, photoAuto: true } };
   }
   let st;
   try { st = JSON.parse(localStorage.getItem(KEY)); } catch {}
   if (!st || !st.cats || !st.teams) st = fresh();
-  st.opts = Object.assign(fresh().opts, st.opts);
+  { const f = fresh(); for (const k of Object.keys(f)) if (st[k] === undefined) st[k] = f[k];
+    st.opts = Object.assign(f.opts, st.opts); st.sv = Object.assign(f.sv, st.sv); st.pp = Object.assign(f.pp, st.pp); st.pts = Object.assign(f.pts, st.pts); }
   if (params.get('room')) st.room = params.get('room');
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 
@@ -165,17 +279,45 @@
   const atBat = () => st.teams[st.turn] || st.teams[0];
   const catOf = id => st.cats.find(c => c.id === id);
   const qOf = () => st.q && catOf(st.q.cat)?.qs.find(q => q.id === st.q.qid);
+  const ptsOf = (g, t) => st.pts[g][t.id] || 0;
+  const strikesOf = t => st.pp.strikes[t.id] || 0;
+  const isOut = t => st.game === 'pp' && strikesOf(t) >= st.pp.strikesMax;
+  const svWorth = () => Math.max(1, Math.ceil((st.sv.max - Math.max(1, st.sv.n) + 1) / 4));
 
   // ── wire payload ──
   let seq = Date.now();
+  function svClue() {
+    const sv = st.sv, c = sv.ladder[sv.n - 1];
+    if (!c) return null;
+    const shown = sv.ladder.slice(0, sv.n).filter(x => x.pitch != null).map(x => x.pitch);
+    if (c.pitch != null) return { visual: 'arsenal', pitch: c.pitch, label: c.label, text: c.text, pitchShown: shown };
+    if (c.visual === 'arsenal') return { visual: 'arsenal', label: c.label, pitchShown: shown };
+    if (c.visual === 'face') return { visual: 'face', label: c.label, photo: sv.photo, focus: Math.min(1, sv.n / sv.max) };
+    if (c.visual) return { visual: c.visual, label: c.label };
+    return { label: c.label, text: c.text };
+  }
   function payload() {
-    const q = qOf();
-    return { app: 'tp', seq: ++seq, build: TP.BUILD, on: st.on, scores: st.scores, scene: st.scene, turn: st.turn, need: need(), winner: st.winner,
-      cats: live().map(c => ({ id: c.id, name: c.name, color: c.color })),
-      teams: st.teams.map(t => ({ id: t.id, name: t.name, color: t.color, side: t.side, won: wonOf(t) })),
-      q: st.q && q ? { id: q.id, cat: st.q.cat, team: st.q.team, text: q.q, revealed: st.q.revealed, result: st.q.result,
-        answer: st.q.revealed || st.q.result ? q.a : null } : null,
-      spin: st.spin, sfx: st.sfx };
+    const q = qOf(), g = st.game;
+    const p = { app: 'tp', seq: ++seq, build: TP.BUILD, game: g, on: st.on && !st.hide, scores: st.scores && !st.hide, scene: st.scene, turn: st.turn, need: need(),
+      winner: st.winner, sfx: st.sfx, cats: live().map(c => ({ id: c.id, name: c.name, color: c.color })),
+      teams: st.teams.map(t => ({ id: t.id, name: t.name, color: t.color, side: t.side, won: wonOf(t),
+        pts: g === 'tp' ? null : ptsOf(g, t), strikes: g === 'pp' ? strikesOf(t) : 0, out: isOut(t) })) };
+    if (g === 'tp') {
+      const ph = q && st.opts.photoAuto ? st.qphoto[q.id] : null;
+      p.q = st.q && q ? { id: q.id, cat: st.q.cat, team: st.q.team, text: q.q, revealed: st.q.revealed, result: st.q.result,
+        answer: st.q.revealed || st.q.result ? q.a : null, photo: (st.q.revealed || st.q.result) && ph && !ph.off ? ph.img : null } : null;
+      p.spin = st.spin;
+    } else if (g === 'sv') {
+      const sv = st.sv;
+      p.sv = { pid: sv.pid, n: sv.n, max: sv.max, worth: svWorth(), clue: svClue(), reveal: sv.reveal, result: sv.result, by: sv.by, got: sv.got };
+      p.noTurn = !!sv.reveal;
+    } else {
+      const pp = st.pp;
+      p.strikesMax = pp.strikesMax;
+      p.pp = { title: pp.title, stat: pp.stat, size: pp.list.length, found: pp.found, card: pp.card, full: pp.full ? pp.list : null };
+      p.noTurn = pp.full || st.teams.every(isOut);
+    }
+    return p;
   }
   const setStatus = (m, c) => { $('status').textContent = m; $('status').className = c; };
   const publish = TP.publisher(TP.hubOf(params), () => st.room, setStatus);
@@ -187,11 +329,27 @@
     save(); render();
     const p = payload(); stage.render(p);
     clearTimeout(pubTimer);
-    if (now) publish(p); else pubTimer = setTimeout(() => publish(payload()), 350);  // typing in the editor batches up
+    if (now) publish(p); else pubTimer = setTimeout(() => publish(payload()), 350);
   }
-  const snap = () => { st.hist.push(JSON.stringify({ won: st.won, used: st.used, turn: st.turn, scene: st.scene, q: st.q, winner: st.winner, spin: st.spin })); if (st.hist.length > 40) st.hist.shift(); };
+  const SNAP = ['won', 'used', 'turn', 'scene', 'q', 'winner', 'spin', 'sv', 'pp', 'pts'];
+  const snap = () => { st.hist.push(JSON.stringify(Object.fromEntries(SNAP.map(k => [k, st[k]])))); if (st.hist.length > 40) st.hist.shift(); };
+  function undo() {
+    const h = st.hist.pop(); if (!h) return;
+    clearTimeout(spinTimer); clearTimeout(winTimer);
+    Object.assign(st, JSON.parse(h)); commit(true);
+  }
+  function sound(kind) {
+    st.sfx = { n: (st.sfx?.n || 0) + 1, kind, t: Date.now() };
+    if ($('soundHere').checked) stage.play(kind);
+  }
+  function nextTurn() {
+    for (let k = 1; k <= st.teams.length; k++) {
+      const i = (st.turn + k) % st.teams.length;
+      if (!isOut(st.teams[i])) { st.turn = i; return; }
+    }
+  }
 
-  // ── game actions ──
+  // ════════════ TRIVIAL PURSUIT ════════════
   let spinTimer = 0, winTimer = 0;
   function needed(t) { const w = wonOf(t); return live().filter(c => !w.includes(c.id)); }
   function spin() {
@@ -209,6 +367,14 @@
     clearTimeout(spinTimer);
     if (st.opts.autoQ) spinTimer = setTimeout(() => ask(pick.id, true), st.spin.dur * 1000 + 1900);
   }
+  async function lookPhoto(q) {
+    if (!q || st.qphoto[q.id] !== undefined) return;
+    st.qphoto[q.id] = null;
+    const r = await PH.forAnswer(q.a);
+    st.qphoto[q.id] = r && r.img ? { img: r.img, name: r.name, off: false } : null;
+    if (r && r.img) { const im = new Image(); im.src = r.img; }
+    save(); if (qOf() === q) commit(true);
+  }
   function ask(catId, fromSpin) {
     const c = catOf(catId); if (!c) return;
     if (!fromSpin) snap();
@@ -221,6 +387,7 @@
     st.q = { cat: c.id, qid: q.id, team: atBat().id, revealed: false, result: null };
     st.scene = 'question';
     commit(true);
+    if (st.opts.photoAuto) lookPhoto(q);
   }
   function reveal() { if (!st.q || st.q.result) return; snap(); st.q.revealed = !st.q.revealed; commit(true); }
   function judge(right) {
@@ -229,71 +396,223 @@
     const t = st.teams.find(x => x.id === st.q.team) || atBat();
     st.q.result = right ? 'right' : 'wrong'; st.q.revealed = true;
     if (right) { const w = st.won[t.id] = st.won[t.id] || []; if (!w.includes(st.q.cat)) w.push(st.q.cat); }
-    st.sfx = { n: (st.sfx?.n || 0) + 1, kind: right ? 'right' : 'wrong', t: Date.now() };
+    sound(right ? 'right' : 'wrong');
     const won = wonOf(t).length >= need();
     if (won) st.winner = t.id;
     else if (!(right && st.opts.keepTurn)) st.turn = (st.turn + 1) % st.teams.length;
-    if (st.scene !== 'question') st.scene = 'question';
     commit(true);
-    if ($('soundHere').checked) stage.play(right ? 'right' : 'wrong');
     clearTimeout(winTimer);
     if (won && st.opts.autoWin) winTimer = setTimeout(() => { st.scene = 'win'; commit(true); }, 3200);
   }
-  function pass() { snap(); st.turn = (st.turn + 1) % st.teams.length; commit(true); }
-  function undo() {
-    const h = st.hist.pop(); if (!h) return;
-    clearTimeout(spinTimer); clearTimeout(winTimer);
-    Object.assign(st, JSON.parse(h)); commit(true);
-  }
+  function pass() { snap(); nextTurn(); commit(true); }
   function scene(s) {
     if (s === 'question' && !st.q) return;
     if (s === 'win' && !st.winner) { const best = [...st.teams].sort((a, b) => wonOf(b).length - wonOf(a).length)[0]; st.winner = best.id; }
     snap(); clearTimeout(spinTimer); st.scene = s; commit(true);
   }
 
+  // ════════════ SAVANT GUESS WHO ════════════
+  let svReady = false;
+  SV.load((n, i, t) => { $('svStatus').textContent = `loading ${n}… (${i + 1}/${t})`; })
+    .then(() => { svReady = true; $('svStatus').textContent = `${SV.all().length} players · ${SV.year()} Savant`; render(); })
+    .catch(e => { $('svStatus').textContent = 'Savant didn\'t load: ' + e.message; });
+  const svP = () => st.sv.pid ? SV.get(st.sv.pid) : null;
+  async function svStart(p) {
+    if (!p) return;
+    snap();
+    const sv = st.sv;
+    Object.assign(sv, { pid: p.id, ladder: SV.clues(p), n: 0, reveal: null, result: null, by: null, got: 0, photo: null });
+    $('svSearch').value = ''; $('svResults').innerHTML = '';
+    commit(true);
+    const r = await PH.byMlbam(p.id, p.bio.name);
+    if (st.sv.pid === p.id) { st.sv.photo = r && r.img ? r.img : null; if (st.sv.photo) { const im = new Image(); im.src = st.sv.photo; } commit(true); }
+  }
+  function svRandom() {
+    if (!svReady) return;
+    const pool = st.sv.pool === 'all' ? SV.all().filter(p => p.full && (!st.sv.type || p.type === st.sv.type)) : SV.pool(st.sv.pool, st.sv.type || undefined);
+    const fresh = pool.filter(p => p.id !== st.sv.pid);
+    svStart(fresh[Math.floor(Math.random() * fresh.length)]);
+  }
+  function svGo(n) {
+    const sv = st.sv; if (!sv.pid || sv.reveal) return;
+    n = Math.max(1, Math.min(sv.ladder.length, n));
+    if (n === sv.n) return;
+    snap(); sv.n = n; commit(true);
+  }
+  function svMeta(p) {
+    return [p.team && p.team.n, p.bio.posName || p.bio.pos].filter(Boolean).join(' · ');
+  }
+  function svReveal(teamIdx) {
+    const sv = st.sv, p = svP(); if (!p || sv.reveal) return;
+    snap();
+    const t = teamIdx != null ? st.teams[teamIdx] : null;
+    sv.reveal = { name: p.bio.name, meta: svMeta(p), photo: sv.photo, color: p.team ? p.team.c : '#173a5e' };
+    if (t) { sv.result = 'right'; sv.by = t.id; sv.got = svWorth(); st.pts.sv[t.id] = ptsOf('sv', t) + sv.got; sound('right');
+      st.turn = (st.teams.indexOf(t) + 1) % st.teams.length; }
+    else { sv.result = 'wrong'; sv.by = null; sv.got = 0; sound('wrong'); }
+    commit(true);
+  }
+  function svWrong() {
+    if (!st.sv.pid || st.sv.reveal) return;
+    snap(); sound('wrong'); nextTurn(); commit(true);
+  }
+
+  // ════════════ PINPOINT ════════════
+  const PPN = PH.norm;
+  let schedule = {};
+  async function ppSchedule(kind) {
+    $('ppDate').innerHTML = '<option>Loading…</option>';
+    try {
+      if (!schedule[kind]) {
+        const r = await fetch('https://www.jomboytrivia.com/api/schedule-' + kind, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+        schedule[kind] = (await r.json()).schedule || {};
+      }
+    } catch { $('ppDate').innerHTML = ''; ppLoadMsg("Couldn't reach jomboytrivia.com", true); return; }
+    const s = schedule[kind], today = new Date().toLocaleDateString('en-CA');
+    const ds = Object.keys(s).sort().reverse();
+    $('ppDate').innerHTML = ds.map(d => `<option value="${d}" ${d === (st.pp.date || today) ? 'selected' : ''}>${d}${d === today ? ' (today)' : d > today ? ' (upcoming)' : ''} — ${esc(s[d].title)}</option>`).join('');
+  }
+  const ppLoadMsg = (m, err) => { $('ppLoadMsg').textContent = m; $('ppLoadMsg').className = 'msg' + (err ? ' err' : ' ok'); };
+  const ppMsg = (m, err) => { $('ppMsg').textContent = m; $('ppMsg').className = 'msg' + (err ? ' err' : ' ok'); };
+  function ppUse(title, stat, list, extra) {
+    snap();
+    Object.assign(st.pp, { title, stat, list, found: [], card: null, full: false, strikes: {} }, extra || {});
+    st.turn = 0;
+    commit(true);
+    ppLoadMsg(`Loaded: ${title} — top ${list.length}.`);
+    // warm the photos so cards land with a face
+    list.slice(0, 120).forEach((x, i) => setTimeout(() => PH.byName(x.n).then(r => { if (r && r.img) { const im = new Image(); im.src = r.img; } }), i * 120));
+  }
+  function ppLoad() {
+    const kind = $('ppSrc').value, d = $('ppDate').value, e = schedule[kind] && schedule[kind][d];
+    if (!e) return ppLoadMsg('Pick a date first.', true);
+    ppUse(e.title, e.statLabel || '', (e.list || []).map(x => ({ r: x.rank, n: x.name, v: x.val })), { src: kind, date: d });
+  }
+  function ppMatch(q) {
+    const k = PPN(q); if (!k) return null;
+    const L = st.pp.list;
+    let hit = L.filter(x => PPN(x.n) === k);
+    if (!hit.length) { const lk = PPN(q.split(/\s+/).pop()); if (q.trim().split(/\s+/).length === 1) hit = L.filter(x => PPN(x.n.replace(/\(.*?\)/g, '').trim().split(/\s+/).pop()) === lk); if (hit.length > 1) return { ambiguous: hit }; }
+    return hit.length ? hit[0] : null;
+  }
+  let pendingMiss = '';
+  async function ppGuess() {
+    const q = $('guess').value.trim(); if (!q || !st.pp.list.length) return;
+    const t = atBat();
+    if (isOut(t)) return ppMsg(`${t.name} is out. Pass the turn.`, true);
+    const m = ppMatch(q);
+    if (m && m.ambiguous) return ppMsg(`More than one ${q} on the list: ${m.ambiguous.map(x => x.n).join(', ')}. Type the full name.`, true);
+    if (m) {
+      if (st.pp.found.some(f => f.r === m.r && f.n === m.n)) return ppMsg(`${m.n} is already on the board. No strike.`, true);
+      snap();
+      st.pp.found.push({ r: m.r, n: m.n, v: m.v, t: t.id });
+      st.pts.pp[t.id] = ptsOf('pp', t) + m.r;
+      st.pp.card = { n: m.n, r: m.r, v: m.v, t: t.id, hit: true, photo: null };
+      sound('right'); ppMsg(`#${m.r} ${m.n} — +${m.r} for ${t.name}`);
+      $('guess').value = ''; pendingMiss = '';
+      nextTurn(); commit(true);
+      const r = await PH.byName(m.n);
+      if (st.pp.card && st.pp.card.n === m.n) { st.pp.card.photo = r && r.img ? r.img : null; commit(true); }
+      return;
+    }
+    if (pendingMiss !== q.toLowerCase()) { pendingMiss = q.toLowerCase(); return ppMsg(`“${q}” isn't on the list. Check the spelling, then press Enter again (or X) to give the strike.`, true); }
+    ppStrike(q);
+  }
+  async function ppStrike(name) {
+    const t = atBat(); if (isOut(t) || !st.pp.list.length) return;
+    name = name || $('guess').value.trim();
+    snap();
+    st.pp.strikes[t.id] = strikesOf(t) + 1;
+    st.pp.card = name ? { n: name, t: t.id, hit: false, photo: null } : null;
+    sound('wrong'); ppMsg(`Strike ${strikesOf(t)} for ${t.name}${isOut(t) ? ' — they\'re out' : ''}.`, true);
+    $('guess').value = ''; pendingMiss = '';
+    nextTurn(); commit(true);
+    if (name) { const r = await PH.byName(name); if (st.pp.card && st.pp.card.n === name) { st.pp.card.photo = r && r.img ? r.img : null; commit(true); } }
+  }
+
   // ── render the control ──
   function render() {
+    document.body.dataset.game = st.game;
+    document.querySelectorAll('.games button').forEach(b => b.classList.toggle('on', b.dataset.game === st.game));
+    $('hideBtn').innerHTML = st.hide ? 'Show graphics <kbd>H</kbd>' : 'Hide graphics <kbd>H</kbd>';
+    $('hideBtn').classList.toggle('hidden', st.hide);
+    $('pv').classList.toggle('dim', st.hide);
+    $('onAir').checked = st.on; $('scOn').checked = st.scores; $('room').value = st.room;
+    if (st.game === 'tp') renderTP();
+    if (st.game === 'sv') renderSV();
+    if (st.game === 'pp') renderPP();
+    renderTeams();
+  }
+  function renderTP() {
     const cats = live(), at = atBat(), q = qOf(), spinning = st.spin && Date.now() < st.spin.t0 + st.spin.dur * 1000;
     document.querySelectorAll('[data-scene]').forEach(b => b.classList.toggle('on', b.dataset.scene === st.scene));
-    $('onAir').checked = st.on; $('scOn').checked = st.scores; $('room').value = st.room;
     $('spinBtn').innerHTML = `Spin · ${esc(at.name)} <kbd>Space</kbd>`;
     $('spinBtn').disabled = cats.length < 2 || !needed(at).length || st.scene === 'win';
     $('revealBtn').disabled = !st.q || !!st.q.result;
     $('revealBtn').innerHTML = (st.q && st.q.revealed && !st.q.result ? 'Hide answer' : 'Reveal answer') + ' <kbd>A</kbd>';
-    $('rightBtn').disabled = $('wrongBtn').disabled = !st.q || !!st.q.result;
-    $('newQBtn').disabled = !st.q || !!st.q.result;
+    $('rightBtn').disabled = $('wrongBtn').disabled = $('newQBtn').disabled = !st.q || !!st.q.result;
     $('undoBtn').disabled = !st.hist.length;
     const w = wonOf(at);
     $('picks').innerHTML = cats.map(c => {
       const left = c.qs.filter(x => x.q.trim() && !(st.used[c.id] || []).includes(x.id)).length;
       return `<button data-pick="${c.id}" style="--c:${esc(c.color)}">${w.includes(c.id) ? '✓ ' : ''}${esc(c.name)}<span>${left} unused</span></button>`;
     }).join('');
-    // host card
     if (st.q && q) {
-      const c = catOf(st.q.cat), t = st.teams.find(x => x.id === st.q.team);
+      const c = catOf(st.q.cat), t = st.teams.find(x => x.id === st.q.team), ph = st.qphoto[q.id];
       $('host').innerHTML = `<h2>On the board <small>for ${esc(t?.name || '')}</small></h2><span class="cat" style="--c:${esc(c.color)}">${esc(c.name)}</span>
-        <div class="q">${esc(q.q)}</div><div class="a"><small>ANSWER · ${st.q.result ? (st.q.result === 'right' ? 'MARKED CORRECT' : 'MARKED WRONG') : st.q.revealed ? 'SHOWING ON SCREEN' : 'HOST ONLY'}</small>${esc(q.a || '(no answer given)')}</div>`;
+        <div class="q">${esc(q.q)}</div><div class="a">${ph && ph.img ? `<img src="${ph.img}" alt="">` : ''}<div><small>ANSWER · ${st.q.result ? (st.q.result === 'right' ? 'MARKED CORRECT' : 'MARKED WRONG') : st.q.revealed ? 'SHOWING ON SCREEN' : 'HOST ONLY'}</small>${esc(q.a || '(no answer given)')}</div></div>
+        <div class="phrow">${!st.opts.photoAuto ? 'Answer photos are off (Rules).' : ph === undefined || (ph === null && st.qphoto[q.id] === null && false) ? 'Looking up a photo…' : ph && ph.img
+          ? `<label><input type="checkbox" id="phOn" ${ph.off ? '' : 'checked'}> Show ${esc(ph.name)}'s ESPN photo with the answer</label>` : 'No player photo for this answer.'}</div>`;
+      const cb = $('phOn'); if (cb) cb.onchange = () => { st.qphoto[q.id].off = !cb.checked; commit(true); };
     } else if (spinning) {
       $('host').innerHTML = `<h2>Spinning…</h2><div class="empty">Landing on <b>${esc(catOf(st.spin.cat)?.name)}</b>${st.opts.autoQ ? ' · question comes up when it stops' : ''}</div>`;
     } else {
       $('host').innerHTML = `<h2>On the board</h2><div class="empty">${esc(at.name)} at bat. Spin the wheel or pick a category.</div>`;
     }
-    // teams
-    $('teams').innerHTML = st.teams.map((t, i) => `<div class="team ${i === st.turn ? 'at' : ''}">
-      <input type="color" value="${esc(t.color)}" data-team="${i}" data-k="color" aria-label="Team colour">
-      <input type="text" value="${esc(t.name)}" data-team="${i}" data-k="name" aria-label="Team name">
-      <div class="row"><select class="side" data-team="${i}" data-k="side"><option value="left">Left</option><option value="right">Right</option></select>
-        <button class="${i === st.turn ? 'on' : 'ghost'}" data-atbat="${i}">${i === st.turn ? 'At bat' : 'Set at bat'}</button></div>
-      <div class="wedges">${cats.map(c => `<button class="${wonOf(t).includes(c.id) ? 'got' : ''}" style="--c:${esc(c.color)}" data-wedge="${i}" data-cat="${c.id}">${esc(c.name)}</button>`).join('')}
-        <b style="margin-left:auto">${wonOf(t).length}/${need()}</b></div></div>`).join('');
-    st.teams.forEach((t, i) => { $('teams').querySelector(`select[data-team="${i}"]`).value = t.side; });
-    // settings
     $('keepTurn').checked = st.opts.keepTurn; $('toWin').value = need(); $('spinSec').value = st.opts.spinSec;
-    $('autoQ').checked = st.opts.autoQ; $('autoWin').checked = st.opts.autoWin;
+    $('autoQ').checked = st.opts.autoQ; $('autoWin').checked = st.opts.autoWin; $('photoAuto').checked = st.opts.photoAuto;
     $('toWinNote').textContent = `of ${cats.length} categories`;
     const total = cats.reduce((s, c) => s + c.qs.filter(x => x.q.trim()).length, 0);
     $('qcount').textContent = `${cats.length} categories · ${total} questions`;
     if (!editing) renderCats();
+  }
+  function renderSV() {
+    const sv = st.sv, p = svP(), at = atBat();
+    $('svPool').value = sv.pool; $('svType').value = sv.type; $('svMax').value = sv.max;
+    $('svWho').innerHTML = p ? `<div class="who">${sv.photo ? `<img src="${sv.photo}" alt="">` : ''}<div><b>${esc(p.bio.name)}</b><span>${esc(svMeta(p))} · host only</span></div></div>` : '<div class="keys">Pick a random player or search one. The name stays on this page; the screen only gets the clues.</div>';
+    $('svLadder').innerHTML = sv.ladder.map((c, i) => `<li data-clue="${i + 1}" class="${i + 1 === sv.n ? 'now' : i < sv.n ? 'used' : ''}"><span class="n">${i + 1}</span><span>${esc(c.label)}</span><span class="t">${esc(c.text || (c.visual ? 'visual' : ''))}</span></li>`).join('');
+    const live = !!sv.pid && !sv.reveal;
+    $('svNext').disabled = !live || sv.n >= sv.ladder.length;
+    $('svNext').innerHTML = sv.n ? `Next clue · ${sv.n + 1} <kbd>Space</kbd>` : 'First clue <kbd>Space</kbd>';
+    $('svRevealNone').disabled = !live; $('svWrong').disabled = !live || !sv.n;
+    st.teams.forEach((t, i) => { const b = $(i ? 'svRightB' : 'svRightA'); if (!b) return; b.disabled = !live || !sv.n; b.innerHTML = `✓ ${esc(t.name)} got it · ${svWorth()}${i === st.turn ? ' <kbd>C</kbd>' : ''}`; });
+    $('svUndo').disabled = !st.hist.length;
+    $('svNew').disabled = !svReady;
+  }
+  function renderPP() {
+    const pp = st.pp, at = atBat();
+    $('ppSrc').value = pp.src; $('ppStrikes').value = pp.strikesMax;
+    $('ppTurn').textContent = !pp.list.length ? 'load a list first' : st.teams.every(isOut) ? 'everyone is out' : `${at.name} up`;
+    $('ppCount').textContent = pp.list.length ? `${pp.found.length} of ${pp.list.length} found` : '';
+    const byR = {}; pp.found.forEach(f => { byR[f.r + '|' + f.n] = f; });
+    $('ppList').innerHTML = pp.list.map(x => { const f = byR[x.r + '|' + x.n], t = f && st.teams.find(y => y.id === f.t);
+      return `<div>${f ? `<span class="got" style="--tc:${esc(t?.color)}">` : '<span>'}#${x.r} ${esc(x.n)} <span style="opacity:.7">${esc(x.v)}</span></span></div>`; }).join('');
+    $('ppNames').innerHTML = pp.list.map(x => `<option value="${esc(x.n.replace(/\s*\(.*?\)\s*/g, ' ').trim())}">`).join('');
+    $('ppFull').textContent = pp.full ? 'Hide full list' : 'Reveal full list';
+    $('ppUndo').disabled = !st.hist.length;
+  }
+  function renderTeams() {
+    const cats = live(), g = st.game;
+    $('teams').innerHTML = st.teams.map((t, i) => `<div class="team ${i === st.turn ? 'at' : ''}">
+      <input type="color" value="${esc(t.color)}" data-team="${i}" data-k="color" aria-label="Team colour">
+      <input type="text" value="${esc(t.name)}" data-team="${i}" data-k="name" aria-label="Team name">
+      <div class="row"><select class="side" data-team="${i}" data-k="side"><option value="left">Left</option><option value="right">Right</option></select>
+        <button class="${i === st.turn ? 'on' : 'ghost'}" data-atbat="${i}">${i === st.turn ? (g === 'pp' ? 'Up' : 'At bat') : 'Set turn'}</button></div>
+      <div class="wedges">${g === 'tp'
+        ? cats.map(c => `<button class="${wonOf(t).includes(c.id) ? 'got' : ''}" style="--c:${esc(c.color)}" data-wedge="${i}" data-cat="${c.id}">${esc(c.name)}</button>`).join('') + `<b style="margin-left:auto">${wonOf(t).length}/${need()}</b>`
+        : `<button class="sm" data-adj="${i}" data-d="-1">−1</button><b>${ptsOf(g, t)}</b><button class="sm" data-adj="${i}" data-d="1">+1</button><span style="color:#5d6e82">points</span>
+           ${g === 'pp' ? `<span style="margin-left:auto">Strikes <button class="sm" data-strk="${i}" data-d="-1">−</button> <b>${strikesOf(t)}</b> <button class="sm" data-strk="${i}" data-d="1">+</button></span>` : ''}`}</div></div>`).join('');
+    st.teams.forEach((t, i) => { $('teams').querySelector(`select[data-team="${i}"]`).value = t.side; });
   }
   const open = new Set();
   let editing = false;
@@ -305,7 +624,7 @@
         <div class="cbody"><div class="row" style="margin-bottom:8px"><input type="color" value="${esc(c.color)}" data-cat="${i}" data-k="color">
           <input type="text" value="${esc(c.name)}" data-cat="${i}" data-k="name" style="flex:1">
           <button class="x" data-delcat="${i}">Delete</button></div>
-          ${c.qs.map((q, j) => `<div class="qrow"><span class="n ${used.includes(q.id) ? 'used' : ''}" title="${used.includes(q.id) ? 'already asked' : ''}">${j + 1}</span>
+          ${c.qs.map((q, j) => `<div class="qrow"><span class="n ${used.includes(q.id) ? 'used' : ''}">${j + 1}</span>
             <textarea rows="2" data-cat="${i}" data-q="${j}" data-k="q" placeholder="Question">${esc(q.q)}</textarea>
             <textarea rows="2" data-cat="${i}" data-q="${j}" data-k="a" placeholder="Answer">${esc(q.a)}</textarea></div>`).join('')}
           <div class="row"><button class="ghost" data-addq="${i}">Add question</button><button class="ghost" data-resetused="${i}">Mark all unused</button></div></div></details>`;
@@ -313,9 +632,17 @@
   }
 
   // ── events ──
+  function setGame(g) {
+    if (g === st.game) return;
+    st.game = g; st.turn = Math.min(st.turn, st.teams.length - 1);
+    if (g === 'pp' && !Object.keys(schedule).length) ppSchedule(st.pp.src);
+    commit(true);
+  }
+  document.querySelectorAll('.games button').forEach(b => { b.onclick = () => setGame(b.dataset.game); });
   document.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
+    const b = e.target.closest('button, li[data-clue]'); if (!b) return;
     const d = b.dataset;
+    if (d.clue) return svGo(+d.clue);
     if (d.scene) scene(d.scene);
     else if (d.pick) ask(d.pick);
     else if (d.atbat != null) { snap(); st.turn = +d.atbat; commit(true); }
@@ -325,9 +652,12 @@
       if (st.winner && wonOf(st.teams.find(x => x.id === st.winner)).length < need()) st.winner = null;
       commit(true);
     }
+    else if (d.adj != null) { snap(); const t = st.teams[+d.adj]; st.pts[st.game][t.id] = ptsOf(st.game, t) + +d.d; commit(true); }
+    else if (d.strk != null) { snap(); const t = st.teams[+d.strk]; st.pp.strikes[t.id] = Math.max(0, strikesOf(t) + +d.d); commit(true); }
     else if (d.delcat != null) { if (b.textContent !== 'Sure?') { b.textContent = 'Sure?'; setTimeout(() => { b.textContent = 'Delete'; }, 2500); return; } st.cats.splice(+d.delcat, 1); commit(true); }
     else if (d.addq != null) { const c = st.cats[+d.addq]; c.qs.push({ id: TP.uid(), q: '', a: '' }); open.add(c.id); commit(); }
     else if (d.resetused != null) { st.used[st.cats[+d.resetused].id] = []; commit(); }
+    else if (d.pid) svStart(SV.get(+d.pid) || SV.get(d.pid));
   });
   $('cats').addEventListener('toggle', e => { const d = e.target; if (d.dataset?.cid) d.open ? open.add(d.dataset.cid) : open.delete(d.dataset.cid); }, true);
   $('cats').addEventListener('focusin', () => { editing = true; });
@@ -335,12 +665,12 @@
   $('cats').addEventListener('input', e => {
     const el = e.target, d = el.dataset; if (d.cat == null) return;
     const c = st.cats[+d.cat];
-    if (d.q != null) c.qs[+d.q][d.k] = el.value; else c[d.k] = el.value;
+    if (d.q != null) { c.qs[+d.q][d.k] = el.value; if (d.k === 'a') delete st.qphoto[c.qs[+d.q].id]; } else c[d.k] = el.value;
     if (d.k === 'name') el.closest('details').querySelector('summary b').textContent = el.value || 'Untitled';
     if (d.k === 'color') el.closest('details').style.setProperty('--c', el.value);
     commit();
   });
-  $('teams').addEventListener('input', e => { const el = e.target, d = el.dataset; if (d.team == null || el.tagName === 'SELECT') return; st.teams[+d.team][d.k] = el.value; save(); const p = payload(); stage.render(p); clearTimeout(pubTimer); pubTimer = setTimeout(() => publish(payload()), 350); });
+  $('teams').addEventListener('input', e => { const el = e.target, d = el.dataset; if (d.team == null || el.tagName === 'SELECT') return; st.teams[+d.team][d.k] = el.value; save(); stage.render(payload()); clearTimeout(pubTimer); pubTimer = setTimeout(() => publish(payload()), 350); });
   $('teams').addEventListener('change', e => {
     const el = e.target, d = el.dataset; if (d.team == null) return;
     st.teams[+d.team][d.k] = el.value;
@@ -352,9 +682,14 @@
     const b = e.target; if (b.textContent !== 'Sure? Click again') { b.textContent = 'Sure? Click again'; setTimeout(() => { b.textContent = 'New game'; }, 3000); return; }
     b.textContent = 'New game';
     clearTimeout(spinTimer); clearTimeout(winTimer);
-    Object.assign(st, { won: {}, used: {}, turn: 0, scene: 'title', q: null, spin: null, winner: null, hist: [] });
+    if (st.game === 'tp') Object.assign(st, { won: {}, used: {}, turn: 0, scene: 'title', q: null, spin: null, winner: null });
+    if (st.game === 'sv') { st.pts.sv = {}; Object.assign(st.sv, { pid: null, ladder: [], n: 0, reveal: null, result: null }); st.turn = 0; }
+    if (st.game === 'pp') { st.pts.pp = {}; Object.assign(st.pp, { found: [], card: null, full: false, strikes: {} }); st.turn = 0; }
+    st.hist = [];
     commit(true);
   };
+  $('hideBtn').onclick = () => { st.hide = !st.hide; commit(true); };
+  // TP wiring
   $('addCat').onclick = () => { const c = { id: TP.uid(), name: 'New category', color: TP.CAT_COLORS[st.cats.length % 6], qs: [{ id: TP.uid(), q: '', a: '' }] }; st.cats.push(c); open.add(c.id); commit(true); };
   $('spinBtn').onclick = spin; $('revealBtn').onclick = reveal; $('rightBtn').onclick = () => judge(true); $('wrongBtn').onclick = () => judge(false);
   $('passBtn').onclick = pass; $('undoBtn').onclick = undo; $('newQBtn').onclick = () => { if (st.q && !st.q.result) ask(st.q.cat); };
@@ -365,15 +700,50 @@
   $('keepTurn').onchange = e => { st.opts.keepTurn = e.target.checked; save(); };
   $('autoQ').onchange = e => { st.opts.autoQ = e.target.checked; save(); };
   $('autoWin').onchange = e => { st.opts.autoWin = e.target.checked; save(); };
+  $('photoAuto').onchange = e => { st.opts.photoAuto = e.target.checked; commit(true); if (st.opts.photoAuto) lookPhoto(qOf()); };
   $('toWin').onchange = e => { st.opts.toWin = Math.max(1, +e.target.value || 6); commit(true); };
   $('spinSec').onchange = e => { st.opts.spinSec = Math.min(12, Math.max(2, +e.target.value || 5)); save(); };
   $('room').onchange = e => { st.room = e.target.value.trim().replace(/[^\w-]/g, '') || 'tb'; commit(true); };
+  // SV wiring
+  $('svNext').onclick = () => svGo(st.sv.n + 1);
+  $('svNew').onclick = svRandom; $('svRandom').onclick = svRandom;
+  $('svRevealNone').onclick = () => svReveal(null);
+  $('svRightA').onclick = () => svReveal(0); $('svRightB').onclick = () => svReveal(1);
+  $('svWrong').onclick = svWrong; $('svUndo').onclick = undo;
+  $('svPool').onchange = e => { st.sv.pool = e.target.value; save(); };
+  $('svType').onchange = e => { st.sv.type = e.target.value; save(); };
+  $('svMax').onchange = e => { st.sv.max = Math.max(4, Math.min(30, +e.target.value || 20)); commit(true); };
+  $('svSearch').oninput = e => {
+    if (!svReady) return;
+    const r = SV.search(e.target.value).slice(0, 12);
+    $('svResults').innerHTML = r.map(p => `<button class="ghost" data-pid="${p.id}">${esc(p.bio.name)} <span style="color:#5d6e82">· ${esc(svMeta(p))}</span></button>`).join('');
+  };
+  // PP wiring
+  $('ppSrc').onchange = e => { st.pp.src = e.target.value; save(); ppSchedule(st.pp.src); };
+  $('ppLoad').onclick = ppLoad;
+  $('ppPasteBtn').onclick = () => {
+    const rows = $('ppPaste').value.split(/\n/).map(l => l.trim()).filter(Boolean).map((l, i) => {
+      const m = l.replace(/^\s*#?\d+[.)]\s*/, '').split(/\t|,(?=[^,]*$)/);
+      return { r: i + 1, n: m[0].trim(), v: (m[1] || '').trim() };
+    });
+    if (!rows.length) return ppLoadMsg('Paste at least one name.', true);
+    ppUse($('ppTitle').value.trim() || 'Pinpoint', $('ppStat').value.trim(), rows, { src: 'paste', date: '' });
+  };
+  $('ppStrikes').onchange = e => { st.pp.strikesMax = Math.max(1, Math.min(9, +e.target.value || 3)); commit(true); };
+  $('ppGo').onclick = ppGuess;
+  $('guess').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ppGuess(); } });
+  $('ppStrike').onclick = () => ppStrike();
+  $('ppClear').onclick = () => { if (!st.pp.card) return; snap(); st.pp.card = null; commit(true); };
+  $('ppPass').onclick = pass;
+  $('ppFull').onclick = () => { snap(); st.pp.full = !st.pp.full; st.pp.card = null; commit(true); };
+  $('ppUndo').onclick = undo;
+  $('ppNewRound').onclick = () => { snap(); Object.assign(st.pp, { found: [], card: null, full: false, strikes: {} }); st.turn = 0; commit(true); };
 
   const displayUrl = () => new URL(`display.html?room=${encodeURIComponent(st.room)}`, location.href).href;
   $('openDisp').onclick = () => window.open(displayUrl(), 'tp-display', 'width=1280,height=720');
   $('copyUrl').onclick = async () => { const u = displayUrl(); try { await navigator.clipboard.writeText(u); setStatus('OBS URL copied: ' + u, 'ok'); } catch { prompt('OBS Browser Source URL (1920×1080):', u); } };
 
-  // import / export
+  // import / export (trivia)
   function parseCSV(t) {
     const rows = []; let r = [], f = '', q = false;
     for (let i = 0; i < t.length; i++) {
@@ -421,15 +791,20 @@
   document.addEventListener('keydown', e => {
     if (e.target.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    const map = { ' ': spin, a: reveal, c: () => judge(true), x: () => judge(false), p: pass, z: undo, n: () => $('newQBtn').click(),
-      t: () => scene('title'), b: () => scene('board'), q: () => scene('question') };
-    if (map[k]) { e.preventDefault(); map[k](); }
+    const common = { h: () => $('hideBtn').click(), z: undo, '1': () => setGame('tp'), '2': () => setGame('sv'), '3': () => setGame('pp') };
+    const by = {
+      tp: { ' ': spin, a: reveal, c: () => judge(true), x: () => judge(false), p: pass, n: () => $('newQBtn').click(), t: () => scene('title'), b: () => scene('board'), q: () => scene('question') },
+      sv: { ' ': () => svGo(st.sv.n + 1), arrowright: () => svGo(st.sv.n + 1), arrowleft: () => svGo(st.sv.n - 1), c: () => st.sv.n && svReveal(st.turn), x: svWrong, r: () => svReveal(null), n: svRandom, p: pass },
+      pp: { x: () => ppStrike(), b: () => $('ppClear').click(), p: pass, '/': () => $('guess').focus() },
+    }[st.game];
+    const f = by[k] || common[k];
+    if (f) { e.preventDefault(); f(); }
   });
 
-  // keep the buttons honest while a spin runs; resend state every 45s so a just-opened display catches up
-  setInterval(() => { if (st.spin && Date.now() < st.spin.t0 + st.spin.dur * 1000 + 1500) render(); }, 500);
+  setInterval(() => { if (st.game === 'tp' && st.spin && Date.now() < st.spin.t0 + st.spin.dur * 1000 + 1500) render(); }, 500);
   setInterval(() => publish(payload()), 45000);
   document.fonts.ready.then(() => { stage.render(payload()); });
+  if (st.game === 'pp') ppSchedule(st.pp.src);
   commit(true);
 })();
 </script>

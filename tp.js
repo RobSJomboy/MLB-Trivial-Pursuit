@@ -3,7 +3,7 @@
 // (Jomboy Cloudflare relay + BroadcastChannel), same as Savant Spotlight.
 const TP = (() => {
   'use strict';
-  const BUILD = 20261211.1;
+  const BUILD = 20261211.2;
   const HUB_DEFAULT = 'https://jomboy-relay.jomboymedia.workers.dev';
 
   // 4-shot layout (TB 1920×1080): the red middle box, and each side's pair of cams.
@@ -121,7 +121,8 @@ const TP = (() => {
     if (!el) return;
     const box = el.parentElement; let s = max;
     el.style.fontSize = s + 'px';
-    while (s > min && (el.scrollHeight > box.clientHeight + 1 || el.scrollWidth > box.clientWidth + 1)) { s -= 2; el.style.fontSize = s + 'px'; }
+    const one = getComputedStyle(el).whiteSpace === 'nowrap';
+    while (s > min && (el.scrollHeight > box.clientHeight + 1 || el.scrollWidth > box.clientWidth + 1 || (one && el.scrollWidth > el.clientWidth + 1))) { s -= 2; el.style.fontSize = s + 'px'; }
   }
 
   // ════════════════════════════════════════════════════════════════════
@@ -133,7 +134,7 @@ const TP = (() => {
     const base = opts.base || '';
     const el = document.createElement('div');
     el.className = 'stage';
-    el.innerHTML = `<img class="guide" src="${base}assets/layout-guide.jpg" alt="">
+    el.innerHTML = `<div class="guide">${['l1','l2','r1','r2'].map(k => `<i class="${k}">CAM</i>`).join('')}<b class="lt"></b></div>
       <div class="ctr" style="left:${CENTER.x}px;top:${CENTER.y}px;width:${CENTER.w}px;height:${CENTER.h}px"></div>
       <div class="score left"></div><div class="score right"></div>`;
     host.appendChild(el);
@@ -144,7 +145,7 @@ const TP = (() => {
       Object.assign(sc[side].style, { left: g.x + 'px', width: g.w + 'px', top: (g.line - 36) + 'px' });
     }
     const LOGO = base + 'assets/logo.png';
-    let sfxN = null, ctrKey = '', scKey = { left: '', right: '' }, lastWon = {}, spinSeen = 0, landTimer = 0;
+    let curGame = 'tp', gameState = {}, sfxN = null, ctrKey = '', scKey = { left: '', right: '' }, lastWon = {}, spinSeen = 0, landTimer = 0;
     const audio = {};
     function play(kind) {
       if (!opts.sound) return;
@@ -154,11 +155,14 @@ const TP = (() => {
       } catch {}
     }
 
+    function header(title, tag, tc, mark) {
+      return `<div class="hdr"><span class="lp">${mark || `<img src="${LOGO}" alt="">`}</span><div class="ttl"><small>TALKIN' BASEBALL × JM BASEBALL</small>${esc(title)}</div>
+        ${tag ? `<div class="tag" style="--tc:${esc(tc)}">${esc(tag)}</div>` : ''}</div>`;
+    }
     function sceneHTML(S) {
       const team = id => S.teams.find(t => t.id === id) || S.teams[S.turn] || S.teams[0];
       const at = S.teams[S.turn] || S.teams[0];
-      const hdr = (tag, tc) => `<div class="hdr"><img src="${LOGO}" alt=""><div class="ttl"><small>TALKIN' BASEBALL × JM BASEBALL</small>MLB Trivial Pursuit</div>
-        ${tag ? `<div class="tag" style="--tc:${esc(tc)}">${esc(tag)}</div>` : ''}</div>`;
+      const hdr = (tag, tc) => header('MLB Trivial Pursuit', tag, tc);
       if (S.scene === 'board') {
         return `<div class="scene s-board">${hdr(at.name + ' at bat', at.color)}<div class="body">
           <div class="wheel">${POINTER}<svg viewBox="0 0 800 800">${wheelSVG(S.cats, at.won)}
@@ -178,7 +182,7 @@ const TP = (() => {
             <div class="cn"><small>CATEGORY</small>${esc(c.name)}</div>
             <div class="for">For ${esc(t.name)}</div></div>
           <div class="qbox"><div class="qt">${esc(S.q.text)}</div></div>
-          <div class="ans"><div class="k">ANSWER</div><div class="hid"><i></i><i></i><i></i></div><div class="at"></div></div>
+          <div class="ans"><img class="ph" alt=""><div class="k">ANSWER</div><div class="hid"><i></i><i></i><i></i></div><div class="at"></div></div>
           <div class="stamp"><span class="sw"></span><small class="ss"></small></div>
           <template class="sub-right">+ ${esc(c.name)} wedge</template><template class="sub-wrong">${other ? 'Over to ' + esc(other.name) : ''}</template></div>`;
       }
@@ -195,6 +199,13 @@ const TP = (() => {
     }
 
     function scoreHTML(S, t, fresh) {
+      if (S.game && S.game !== 'tp') {
+        const k = S.strikesMax || 0, st = t.strikes || 0;
+        return `<div class="bar"></div><div class="ab">${S.game === 'pp' ? 'UP' : 'AT BAT'}</div><div class="nm"><span>${esc(t.name)}</span></div>
+          <div class="pw pts${fresh.length ? ' pop' : ''}"><div class="ring"></div><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="97" fill="#0f2742" stroke="#e9b949" stroke-width="6"/>
+            <circle cx="100" cy="100" r="80" fill="${esc(t.color)}"/><text x="100" y="${String(t.pts ?? 0).length > 2 ? 124 : 132}" text-anchor="middle" style="font:700 ${String(t.pts ?? 0).length > 2 ? 72 : 92}px var(--head);fill:#fff">${t.pts ?? 0}</text></svg></div>
+          <div class="ct">${k ? `<span class="xs">${Array.from({ length: k }, (_, i) => `<i class="${i < st ? 'on' : ''}">✕</i>`).join('')}</span><small>${t.out ? 'OUT' : 'STRIKES'}</small>` : `PTS<small>${S.game === 'sv' ? 'SAVANT' : ''}</small>`}</div>`;
+      }
       const need = S.need || S.cats.length;
       const got = t.won.filter(id => S.cats.some(c => c.id === id)).length;
       return `<div class="bar"></div><div class="ab">AT BAT</div><div class="nm"><span>${esc(t.name)}</span></div>
@@ -203,10 +214,16 @@ const TP = (() => {
     }
 
     function render(S) {
-      if (!S || !S.teams || !S.cats) return;
+      if (!S || !S.teams) return; S.cats = S.cats || [];
       el.classList.toggle('ctr-off', !S.on);
       el.classList.toggle('sc-off', !S.scores);
       // centre
+      const gm = S.game || 'tp';
+      if (gm !== curGame) { curGame = gm; ctrKey = ''; ctr.innerHTML = ''; gameState = {}; }
+      if (gm !== 'tp') {
+        const G = (window.TP_GAMES || {})[gm];
+        if (G) G.render({ ctr, S, esc, fit, header, base, LOGO, st: gameState, rerender: () => render(S) });
+      } else {
       const key = sceneHTML(S);
       if (key !== ctrKey) {
         ctrKey = key; ctr.innerHTML = key;
@@ -218,6 +235,13 @@ const TP = (() => {
         const rev = !!(S.q.revealed || S.q.result);
         sq.classList.toggle('rev', rev);
         const at = sq.querySelector('.at');
+        const ph = sq.querySelector('.ans .ph'), want = rev && S.q.photo ? S.q.photo : '';
+        if ((ph.dataset.src || '') !== want) {
+          ph.dataset.src = want; sq.classList.remove('has-ph');
+          if (want) { ph.onload = () => { if (ph.dataset.src === want) sq.classList.add('has-ph'); }; ph.onerror = () => sq.classList.remove('has-ph'); ph.src = want; }
+          else ph.removeAttribute('src');
+          at.textContent = '';
+        }
         if (rev && at.textContent !== (S.q.answer || '')) { at.textContent = S.q.answer || ''; fit(at, 60, 28); }
         for (const r of ['right', 'wrong']) {
           if (sq.classList.contains(r) !== (S.q.result === r)) sq.classList.toggle(r, S.q.result === r);
@@ -254,6 +278,7 @@ const TP = (() => {
           else if (cap) cap.innerHTML = `<b>${esc(at.name)}</b> — spin the wheel`;
         }
       }
+      } // end tp
       // sound
       if (S.sfx && sfxN != null && S.sfx.n > sfxN && Date.now() - S.sfx.t < 8000) play(S.sfx.kind);
       sfxN = S.sfx ? S.sfx.n : (sfxN ?? 0);
@@ -263,15 +288,16 @@ const TP = (() => {
         const box = sc[side];
         if (!t) { box.innerHTML = ''; scKey[side] = ''; continue; }
         const prev = lastWon[t.id];
-        const fresh = prev ? t.won.filter(id => !prev.includes(id)) : [];
-        const k = JSON.stringify([t.name, t.color, t.won, S.cats, S.need]);
+        const gm = S.game || 'tp';
+        const fresh = gm === 'tp' ? (Array.isArray(prev) ? t.won.filter(id => !prev.includes(id)) : []) : (prev != null && prev !== t.pts ? ['x'] : []);
+        const k = JSON.stringify([gm, t.name, t.color, t.won, S.cats, S.need, t.pts, t.strikes, t.out, S.strikesMax]);
         if (k !== scKey[side]) {
           scKey[side] = k; box.innerHTML = scoreHTML(S, t, fresh);
           fit(box.querySelector('.nm span'), 27, 16);
         }
-        lastWon[t.id] = t.won.slice();
+        lastWon[t.id] = gm === 'tp' ? t.won.slice() : t.pts;
         box.style.setProperty('--tc', t.color);
-        box.classList.toggle('at', S.scene !== 'win' && S.teams[S.turn]?.id === t.id);
+        box.classList.toggle('at', (gm !== 'tp' || S.scene !== 'win') && !S.noTurn && S.teams[S.turn]?.id === t.id);
       }
     }
     return { el, render, play, setSound: v => { opts.sound = v; } };
@@ -324,5 +350,5 @@ const TP = (() => {
     setInterval(poll, 30000);
   }
 
-  return { BUILD, HUB_DEFAULT, CENTER, SIDES, CAT_COLORS, defaultCats, DEFAULT_TEAMS, uid, esc, pieSVG, slicePath, createStage, hubOf, publisher, subscribe };
+  return { BUILD, fit, wrap, HUB_DEFAULT, CENTER, SIDES, CAT_COLORS, defaultCats, DEFAULT_TEAMS, uid, esc, pieSVG, slicePath, createStage, hubOf, publisher, subscribe };
 })();
