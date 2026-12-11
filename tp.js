@@ -3,7 +3,7 @@
 // (Jomboy Cloudflare relay + BroadcastChannel), same as Savant Spotlight.
 const TP = (() => {
   'use strict';
-  const BUILD = 20261211.2;
+  const BUILD = 20261211.3;
   const HUB_DEFAULT = 'https://jomboy-relay.jomboymedia.workers.dev';
 
   // 4-shot layout (TB 1920×1080): the red middle box, and each side's pair of cams.

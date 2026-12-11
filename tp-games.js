@@ -29,6 +29,17 @@ window.TP_PHOTO = (() => {
       return hit;
     } catch { return null; }
   }
+  // Pinpoint lists: the prebuilt map (pp-photos.js) first — ESPN, else Baseball-Reference — then a live ESPN search
+  let ppIdx = null;
+  function fromMap(name) {
+    const P = window.PP_PHOTOS; if (!P) return null;
+    if (!ppIdx) { ppIdx = {}; for (const k in P.m) { const nk = norm(k); ppIdx[nk] = nk in ppIdx ? null : P.m[k]; } }
+    const v = P.m[name] || ppIdx[norm(name)];
+    if (!v) return null;
+    const img = v[0] === 'e' ? url(v.slice(1)) : v[0] === 'h' ? `https://www.baseball-reference.com/req/${P.req}/images/headshots/${v.slice(1)}.jpg` : 'https://www.baseball-reference.com/req/' + v.slice(1);
+    return { img, name };
+  }
+  async function forList(name) { return fromMap(name) || byName(name); }
   // MLBAM id → ESPN via the shared Savant Spotlight map, then by name
   async function byMlbam(id, name) {
     const e = window.SS_PHOTOS && window.SS_PHOTOS.e && window.SS_PHOTOS.e[id];
@@ -41,7 +52,7 @@ window.TP_PHOTO = (() => {
     if (!first || first.split(/\s+/).length < 2) return null;
     return byName(first);
   }
-  return { byName, byMlbam, forAnswer, norm, url };
+  return { byName, byMlbam, forAnswer, forList, fromMap, norm, url };
 })();
 
 window.TP_GAMES = (() => {
@@ -56,7 +67,8 @@ window.TP_GAMES = (() => {
   const last = n => { const p = String(n).replace(/\(.*?\)/g, '').trim().split(/\s+/); return p.length > 1 && /^(jr\.?|sr\.?|ii|iii|iv)$/i.test(p[p.length - 1]) ? p[p.length - 2] : p[p.length - 1]; };
   const clean = n => String(n || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
   const team = (S, id) => S.teams.find(t => t.id === id);
-  const photoHTML = src => SIL + (src ? `<img class="ph" src="${src}" alt="" onerror="this.remove()">` : '');
+  const src_ = u => /espncdn/.test(u) ? 'es' : 'bb';
+  const photoHTML = src => SIL + (src ? `<img class="ph ${src_(src)}" src="${src}" alt="" onerror="this.remove()">` : '');
 
   // ═════════════════════════ SAVANT GUESS WHO ═════════════════════════
   let svLoad = null;
@@ -87,7 +99,7 @@ window.TP_GAMES = (() => {
       return;
     }
     const [t, sub] = SV_TITLES[kind] || ['SAVANT CLUE', ''];
-    set(`${SV.year ? SV.year() : ''} ${t}`.trim(), sub);
+    set(`${SV.year ? SV.year() : ''} ${t}`.trim(), v.mc ? 'whose card is this?' : sub);
     if (!p) { host.innerHTML = '<div class="vempty">LOADING SAVANT…</div>'; return; }
     if (kind === 'card' || kind === 'halfcard') {
       const rows = kind === 'halfcard' ? SV.halfCard(p) : SV.card(p);
@@ -143,19 +155,23 @@ window.TP_GAMES = (() => {
     const sv = S.sv || {};
     const ready = svReady(rerender);
     const at = S.teams[S.turn] || S.teams[0];
-    const tag = sv.reveal ? '' : sv.pid ? `Clue ${sv.n || 0} · worth ${sv.worth ?? 0}` : '';
-    const frame = `sv|${tag}|${at.id}`;
+    const mode = sv.mode || 'gw', mc = mode === 'mc';
+    const TITLE = { gw: 'Savant Guess Who', mc: 'Whose Card Is It?', kz: 'Name That Arm' }[mode];
+    const tag = sv.reveal ? '' : !sv.pid ? '' : mc ? `${at.name} picks · worth ${sv.worth ?? 0}` : `Clue ${sv.n || 0} · worth ${sv.worth ?? 0}`;
+    const frame = `sv|${mode}|${tag}|${at.id}`;
     if (st.frame !== frame) {
-      const keep = st.frame && ctr.querySelector('.s-sv');
+      const keep = st.frame && st.mode === mode && ctr.querySelector('.s-sv');
+      st.mode = mode;
       st.frame = frame;
       if (!keep) {
-        ctr.innerHTML = `<div class="scene s-sv">${header('Savant Guess Who', tag, at.color, MARK_SV)}
-          <div class="svscr"><div class="svh"><div><div class="svt"></div><div class="svs"></div></div><div class="svn"></div></div><div class="svb"></div>
+        ctr.innerHTML = `<div class="scene s-sv m-${mode}">${header(TITLE, tag, at.color, MARK_SV)}
+          <div class="svscr"><div class="svh"><div><div class="svt"></div><div class="svs"></div></div><div class="svn"></div></div>
+            <div class="svmid"><div class="svb"></div>${mc ? '<div class="mcch"></div>' : ''}</div>
             <div class="svfoot"></div></div>
           <div class="rv"></div></div>`;
         st.vis = '';
       } else {
-        const h = ctr.querySelector('.hdr'); h.outerHTML = header('Savant Guess Who', tag, at.color, MARK_SV);
+        const h = ctr.querySelector('.hdr'); h.outerHTML = header(TITLE, tag, at.color, MARK_SV);
       }
     }
     const root = ctr.querySelector('.s-sv');
@@ -164,26 +180,41 @@ window.TP_GAMES = (() => {
     const fk = `${sv.n}|${sv.max}|${sv.worth}`;
     if (foot.dataset.k !== fk) {
       foot.dataset.k = fk;
-      foot.innerHTML = sv.pid ? `<span class="k">CLUES</span><span class="dots">${Array.from({ length: Math.min(sv.max || 0, 20) }, (_, i) => `<i class="${i < (sv.n || 0) ? 'on' : ''}"></i>`).join('')}</span>
+      foot.innerHTML = mc ? '' : sv.pid ? `<span class="k">CLUES</span><span class="dots">${Array.from({ length: Math.min(sv.max || 0, 20) }, (_, i) => `<i class="${i < (sv.n || 0) ? 'on' : ''}"></i>`).join('')}</span>
         <span class="w">${sv.worth ?? 0}<small>PTS IF YOU GET IT NOW</small></span>` : '';
     }
-    root.querySelector('.svn').textContent = sv.pid && sv.n ? `CLUE ${sv.n}` : '';
+    root.querySelector('.svn').textContent = mc ? (sv.pid ? 'A · B · C · D' : '') : sv.pid && sv.n ? `CLUE ${sv.n}` : '';
+    if (mc) {
+      const box = root.querySelector('.mcch'), opts = (sv.mc && sv.mc.opts) || [];
+      const mk = JSON.stringify([opts, sv.by, S.teams.map(t => t.color + t.name)]);
+      if (box.dataset.k !== mk) {
+        box.dataset.k = mk;
+        box.innerHTML = opts.map((o, i) => {
+          const wt = o.wrong && team(S, o.wrong), win = o.ok && sv.result === 'right' && team(S, sv.by);
+          return `<div class="mco${o.ok ? ' ok' : ''}${o.ok === false ? ' out' : ''}${wt ? ' no' : ''}" ${wt ? `style="--tc:${esc(wt.color)}"` : win ? `style="--tc:${esc(win.color)}"` : ''}>
+            <div class="mcph">${photoHTML(o.photo)}</div><b class="mcl">${'ABCD'[i]}</b>
+            <div class="mctx"><div class="mcn">${esc(o.name)}</div><div class="mcm">${esc(o.meta || '')}</div></div>
+            ${wt ? `<div class="mctag">✕ ${esc(wt.name)}</div>` : o.ok && sv.result ? `<div class="mctag good">${win ? `+${sv.got} ${esc(win.name)}` : 'THE ANSWER'}</div>` : ''}</div>`;
+        }).join('');
+        box.querySelectorAll('.mcn').forEach(e => fit(e, 34, 18));
+      }
+    }
     // visual
     const v = sv.clue || {};
     const vk = JSON.stringify([sv.pid, sv.n, v, ready]);
     if (st.vis !== vk) {
       st.vis = vk; const seq = st.seq = (st.seq || 0) + 1;
       const p = ready && sv.pid ? SV.get(sv.pid) : null;
-      paintSV(root.querySelector('.svb'), root.querySelector('.svt'), root.querySelector('.svs'), sv.pid ? v : {}, p, () => st.seq !== seq)
+      paintSV(root.querySelector('.svb'), root.querySelector('.svt'), root.querySelector('.svs'), sv.pid ? (mc ? { visual: 'card', mc: true } : v) : {}, p, () => st.seq !== seq)
         .catch(() => { root.querySelector('.svb').innerHTML = '<div class="vempty">SAVANT DIDN\'T ANSWER — TRY THE NEXT CLUE</div>'; });
       if (sv.pid && !ready) root.querySelector('.svb').innerHTML = '<div class="vempty">LOADING SAVANT…</div>';
     }
     // reveal
     const rv = root.querySelector('.rv');
-    const rk = JSON.stringify([sv.reveal, sv.result]);
+    const rk = JSON.stringify([mc ? null : sv.reveal, sv.result]);
     if (rv.dataset.k !== rk) {
       rv.dataset.k = rk;
-      const r = sv.reveal;
+      const r = mc ? null : sv.reveal;
       root.classList.toggle('revd', !!r);
       if (r) {
         const t = team(S, sv.by);
@@ -233,11 +264,12 @@ window.TP_GAMES = (() => {
         el.classList.toggle('miss', !card.hit);
       } else el.innerHTML = '';
     }
-    const gk = JSON.stringify([pp.size, pp.found, pp.full, !!card, S.teams.map(t => t.color)]);
+    const gk = JSON.stringify([pp.size, pp.found, pp.full, card && card.n, S.teams.map(t => t.color)]);
     if (st.grid !== gk) {
       st.grid = gk;
       const n = pp.size || 0, grid = root.querySelector('.ppgrid');
-      const cols = n <= 10 ? 2 : n <= 30 ? 3 : n <= 50 ? 5 : 10, rows = Math.ceil(n / cols);
+      const cols = n <= 10 ? 2 : n <= 20 ? 4 : n <= 30 ? 5 : n <= 50 ? 7 : 10, rows = Math.ceil(n / cols);
+      grid.dataset.cols = cols;
       grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
       grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
       grid.classList.toggle('dense', cols >= 10);
@@ -245,13 +277,18 @@ window.TP_GAMES = (() => {
       const full = {}; (pp.full || []).forEach(f => { (full[f.r] = full[f.r] || []).push(f); });
       const last = (pp.found || [])[pp.found.length - 1];
       grid.innerHTML = Array.from({ length: n }, (_, i) => {
-        const r = i + 1, f = found[r], u = !f && full[r] && full[r][0];
+        const r = i + 1, f = found[r], u = !f && full[r] && full[r][0], x = f || u;
         const t = f && team(S, f.t);
-        return `<div class="cell${f ? ' got' : u ? ' miss' : ''}${f && last && f.r === last.r && card ? ' new' : ''}" ${t ? `style="--tc:${esc(t.color)}"` : ''}>
-          <span class="r">${r}</span><span class="nm">${f ? esc(cols >= 10 ? last_(f.n) : clean(f.n)) : u ? esc(cols >= 10 ? last_(u.n) : clean(u.n)) : ''}</span>
-          ${!(cols >= 10) && (f || u) ? `<span class="v">${esc((f || u).v)}</span>` : ''}</div>`;
+        if (!x) return `<div class="cell"><span class="r0">${r}</span></div>`;
+        const nm = clean(x.n).split(/\s+/), ln = nm.length > 1 ? nm.pop() : nm[0], fn = nm.length && nm[0] !== ln ? nm.join(' ') : '';
+        const sfx = /^(jr\.?|sr\.?|ii|iii|iv)$/i.test(ln) && fn ? fn.split(' ').pop() + ' ' + ln : ln, fst = sfx !== ln ? fn.split(' ').slice(0, -1).join(' ') : fn;
+        return `<div class="cell${f ? ' got' : ' miss'}${f && last && f.r === last.r && f.n === last.n ? ' new' : ''}" ${t ? `style="--tc:${esc(t.color)}"` : ''}>
+          <div class="cph">${x.ph ? `<img class="${src_(x.ph)}" src="${esc(x.ph)}" alt="" onerror="this.remove()">` : SIL}</div>
+          <span class="rk">${r}</span>
+          <div class="ctx"><span class="fn">${esc(fst)}</span><span class="ln">${esc(sfx)}</span><span class="v">${esc(x.v)}${f ? ` · <b>+${r}</b>` : ''}</span></div></div>`;
       }).join('');
-      grid.querySelectorAll('.nm').forEach(e => { if (e.scrollWidth > e.clientWidth) e.style.fontSize = Math.max(11, parseFloat(getComputedStyle(e).fontSize) * e.clientWidth / e.scrollWidth) + 'px'; });
+      grid.querySelectorAll('.fn, .ln, .v').forEach(e => { let fs = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 1 && fs > 8) { fs -= .5; e.style.fontSize = fs + 'px'; } });
+      root.classList.toggle('dense', cols >= 10);
     }
   }
   const last_ = last;

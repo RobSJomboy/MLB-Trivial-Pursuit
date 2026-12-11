@@ -6,8 +6,8 @@
 <title>Talkin' Baseball Game Night · Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Bebas+Neue&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vendor/savant.css?v=20261211.2">
-<link rel="stylesheet" href="tp.css?v=20261211.2">
+<link rel="stylesheet" href="vendor/savant.css?v=20261211.3">
+<link rel="stylesheet" href="tp.css?v=20261211.3">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #e9e2d0; color: #13294b; font: 500 17px/1.35 var(--cond); }
@@ -97,6 +97,14 @@
   .who span { font-size: 15px; color: #b9c6d4; }
   .results { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; max-height: 220px; overflow: auto; }
   .results button { text-align: left; text-transform: none; letter-spacing: 0; font-size: 16px; }
+  body:not([data-svm=mc]) .sv-mc, body[data-svm=mc] .sv-ladder { display: none; }
+  .svmodes button { flex: 1; font-size: 16px; padding: 10px 8px 9px; }
+  .mcopt { display: grid; grid-template-columns: 40px 56px 1fr auto; gap: 10px; align-items: center; padding: 6px 8px; border: 2px solid rgba(19,41,75,.14); margin-bottom: 6px; background: #fff; cursor: pointer; }
+  .mcopt:hover { border-color: #e9b949; }
+  .mcopt b { font: 700 30px/1 var(--head); text-align: center; }
+  .mcopt img { width: 56px; height: 42px; object-fit: cover; object-position: 50% 10%; background: #ddd; }
+  .mcopt.ok { background: #d9f2e2; border-color: #1d7f45; } .mcopt.no { background: #fbe0e3; border-color: #c8102e; opacity: .75; cursor: default; }
+  .mcopt span small { display: block; color: #5d6e82; font-size: 14px; }
   .pplist { columns: 2; font-size: 15px; max-height: 360px; overflow: auto; border: 2px solid rgba(19,41,75,.14); background: #fff; padding: 6px 10px; }
   .pplist div { break-inside: avoid; padding: 2px 0; }
   .pplist .got { color: #fff; background: var(--tc); padding: 2px 6px; }
@@ -161,7 +169,7 @@
       <button class="bad" id="svWrong">✗ Wrong guess <kbd>X</kbd></button>
       <button id="svUndo" class="ghost">Undo <kbd>Z</kbd></button>
     </div>
-    <div class="keys g-only g-sv">Wrong guess plays the buzzer and passes the turn. A correct guess scores what the clue counter says: 5 early, down to 1. C = the team at bat got it.</div>
+    <div class="keys g-only g-sv">Wrong guess plays the buzzer and passes the turn. A correct guess scores what the clue counter says: 5 early, down to 1. C = the team at bat got it. In Whose Card Is It?, keys A–D pick for the team at bat.</div>
 
     <!-- Pinpoint -->
     <div class="g-only g-pp">
@@ -187,7 +195,13 @@
 
     <!-- Savant host -->
     <div class="card g-only g-sv">
-      <h2>Mystery player <small id="svStatus">loading Savant…</small></h2>
+      <h2>Savant game <small id="svStatus">loading Savant…</small></h2>
+      <div class="row svmodes" style="margin-bottom:12px">
+        <button class="ghost" data-svmode="gw">Guess Who</button>
+        <button class="ghost" data-svmode="mc">Whose Card Is It?</button>
+        <button class="ghost" data-svmode="kz">Name That Arm</button>
+      </div>
+      <div class="keys" id="svHow" style="margin:0 0 10px"></div>
       <div id="svWho"></div>
       <div class="row">
         <select id="svPool"><option value="star">Stars</option><option value="reg">Regulars</option><option value="all">Anyone with a card</option></select>
@@ -196,9 +210,17 @@
       </div>
       <input type="search" id="svSearch" placeholder="…or search a 2026 player" style="width:100%;margin-top:10px" autocomplete="off">
       <div class="results" id="svResults"></div>
-      <h2 style="margin-top:14px;font-size:18px">Clue ladder <small>click any clue to jump to it</small></h2>
-      <ul class="ladder" id="svLadder"></ul>
-      <div class="set" style="margin-top:8px"><label>Max clues <input type="number" id="svMax" min="4" max="30"></label></div>
+      <div class="sv-ladder">
+        <h2 style="margin-top:14px;font-size:18px">Clue ladder <small>click any clue to jump to it</small></h2>
+        <ul class="ladder" id="svLadder"></ul>
+        <div class="set" style="margin-top:8px"><label>Max clues <input type="number" id="svMax" min="4" max="30"></label></div>
+      </div>
+      <div class="sv-mc">
+        <h2 style="margin-top:14px;font-size:18px">The four choices <small>click the one the team at bat says</small></h2>
+        <div id="svMc"></div>
+        <div class="set" style="margin-top:8px"><label>Points for the right card <input type="number" id="svMcPts" min="1" max="10"></label>
+          <button class="ghost" id="svReroll">Shuffle new decoys</button></div>
+      </div>
     </div>
 
     <!-- Pinpoint host -->
@@ -215,7 +237,8 @@
         <textarea id="ppPaste" rows="5" placeholder="One per line, in rank order:&#10;Babe Ruth, 659&#10;Mickey Mantle, 536" style="margin-top:8px"></textarea>
         <button class="ghost" id="ppPasteBtn">Use this list</button>
       </details>
-      <div class="set" style="margin-top:10px"><label>Strikes before a team is out <input type="number" id="ppStrikes" min="1" max="9"></label></div>
+      <div class="set" style="margin-top:10px"><label>Strikes before a team is out <input type="number" id="ppStrikes" min="1" max="9"></label>
+        <label>Player card goes back to the board after <input type="number" id="ppCardSec" min="0" max="30"> seconds (0 = stay until B)</label></div>
       <h2 style="margin-top:14px;font-size:18px">Answer key <small id="ppCount"></small></h2>
       <div class="pplist" id="ppList"></div>
       <div class="row" style="margin-top:10px"><button class="ghost" id="ppNewRound">New round (keep points)</button></div>
@@ -245,9 +268,10 @@
 </main>
 
 <script src="https://robsjomboy.github.io/Savant-Spotlight/photos.js"></script>
-<script src="vendor/savant.js?v=20261211.2"></script>
-<script src="tp.js?v=20261211.2"></script>
-<script src="tp-games.js?v=20261211.2"></script>
+<script src="vendor/savant.js?v=20261211.3"></script>
+<script src="tp.js?v=20261211.3"></script>
+<script src="pp-photos.js?v=20261211.3"></script>
+<script src="tp-games.js?v=20261211.3"></script>
 <script>
 'use strict';
 (() => {
@@ -261,8 +285,8 @@
     return { cats: TP.defaultCats(), teams: TP.DEFAULT_TEAMS(), won: {}, used: {}, turn: 0, scene: 'title', q: null, spin: null, sfx: { n: 0, kind: null, t: 0 },
       winner: null, on: true, scores: true, hide: false, hist: [], room: params.get('room') || 'tb', game: 'tp', qphoto: {},
       pts: { sv: {}, pp: {} },
-      sv: { pid: null, ladder: [], n: 0, max: 20, reveal: null, result: null, by: null, got: 0, photo: null, pool: 'star', type: '' },
-      pp: { src: 'ppd', date: '', title: '', stat: '', list: [], found: [], card: null, full: false, strikesMax: 3, strikes: {} },
+      sv: { pid: null, ladder: [], n: 0, max: 20, reveal: null, result: null, by: null, got: 0, photo: null, pool: 'star', type: '', mode: 'gw', opts: [], wrong: {}, mcPts: 3 },
+      pp: { src: 'ppd', date: '', title: '', stat: '', list: [], found: [], card: null, full: false, strikesMax: 3, strikes: {}, cardSec: 6 },
       opts: { keepTurn: false, toWin: 6, spinSec: 5, autoQ: true, autoWin: true, photoAuto: true } };
   }
   let st;
@@ -309,12 +333,13 @@
       p.spin = st.spin;
     } else if (g === 'sv') {
       const sv = st.sv;
-      p.sv = { pid: sv.pid, n: sv.n, max: sv.max, worth: svWorth(), clue: svClue(), reveal: sv.reveal, result: sv.result, by: sv.by, got: sv.got };
+      p.sv = { mode: sv.mode, pid: sv.pid, n: sv.n, max: sv.max, worth: sv.mode === 'mc' ? sv.mcPts : svWorth(), clue: sv.mode === 'mc' ? { visual: 'card' } : svClue(), reveal: sv.reveal, result: sv.result, by: sv.by, got: sv.got };
+      if (sv.mode === 'mc') p.sv.mc = { opts: sv.opts.map((o, i) => ({ name: o.name, meta: o.meta, photo: o.photo, ok: sv.reveal ? o.id === sv.pid : undefined, wrong: sv.wrong[i] || null })) };
       p.noTurn = !!sv.reveal;
     } else {
       const pp = st.pp;
       p.strikesMax = pp.strikesMax;
-      p.pp = { title: pp.title, stat: pp.stat, size: pp.list.length, found: pp.found, card: pp.card, full: pp.full ? pp.list : null };
+      p.pp = { title: pp.title, stat: pp.stat, size: pp.list.length, found: pp.found, card: pp.card, full: pp.full ? pp.list.map(x => ({ r: x.r, n: x.n, v: x.v, ph: x.ph || null })) : null };
       p.noTurn = pp.full || st.teams.every(isOut);
     }
     return p;
@@ -417,21 +442,56 @@
     .then(() => { svReady = true; $('svStatus').textContent = `${SV.all().length} players · ${SV.year()} Savant`; render(); })
     .catch(e => { $('svStatus').textContent = 'Savant didn\'t load: ' + e.message; });
   const svP = () => st.sv.pid ? SV.get(st.sv.pid) : null;
+  const SV_HOW = {
+    gw: 'Pick a player. Space puts the next clue up; points drop from 5 to 1 as the clues go.',
+    mc: "One full percentile card, four players. Click who the team at bat says: right scores, wrong passes it to the other team.",
+    kz: 'Pitchers only. Opens on where he gets his strikeouts, then his arsenal with the pitch names hidden. Space for more clues.',
+  };
+  const grp = q => q.type === 'pit' ? 'P' : (['LF', 'CF', 'RF', 'OF'].includes(q.bio.pos) ? 'OF' : ['1B', '2B', '3B', 'SS'].includes(q.bio.pos) ? 'IF' : (q.bio.pos || '?'));
+  function decoys(p) {
+    // same position group, so a catcher next to three outfielders doesn't answer itself
+    const base = SV.pool('reg', p.type).filter(q => q.id !== p.id && q.full !== false);
+    const same = base.filter(q => grp(q) === grp(p)), from = (same.length >= 6 ? same : base).slice();
+    const out = [];
+    while (out.length < 3 && from.length) out.push(from.splice(Math.floor(Math.random() * from.length), 1)[0]);
+    return out;
+  }
+  function kzLadder(p) {
+    return [{ visual: 'zone', label: 'Where he gets his punchouts' }, { visual: 'arsenal', label: 'His arsenal, names hidden' },
+      ...SV.clues(p).filter(c => c.visual !== 'zone' && c.visual !== 'arsenal')];
+  }
   async function svStart(p) {
     if (!p) return;
     snap();
     const sv = st.sv;
-    Object.assign(sv, { pid: p.id, ladder: SV.clues(p), n: 0, reveal: null, result: null, by: null, got: 0, photo: null });
+    Object.assign(sv, { pid: p.id, ladder: sv.mode === 'kz' ? kzLadder(p) : sv.mode === 'mc' ? [] : SV.clues(p), n: sv.mode === 'kz' ? 1 : 0,
+      reveal: null, result: null, by: null, got: 0, photo: null, opts: [], wrong: {} });
+    if (sv.mode === 'mc') sv.opts = [p, ...decoys(p)].sort(() => Math.random() - .5).map(q => ({ id: q.id, name: q.bio.name, meta: svMeta(q), photo: null }));
     $('svSearch').value = ''; $('svResults').innerHTML = '';
     commit(true);
+    const pid = p.id;
     const r = await PH.byMlbam(p.id, p.bio.name);
-    if (st.sv.pid === p.id) { st.sv.photo = r && r.img ? r.img : null; if (st.sv.photo) { const im = new Image(); im.src = st.sv.photo; } commit(true); }
+    if (st.sv.pid !== pid) return;
+    st.sv.photo = r && r.img ? r.img : null; if (st.sv.photo) { const im = new Image(); im.src = st.sv.photo; }
+    if (sv.mode === 'mc') await Promise.all(sv.opts.map(async o => { const q = SV.get(o.id); const x = await PH.byMlbam(o.id, q ? q.bio.name : o.name); o.photo = x && x.img ? x.img : null; }));
+    if (st.sv.pid === pid) commit(true);
   }
   function svRandom() {
     if (!svReady) return;
-    const pool = st.sv.pool === 'all' ? SV.all().filter(p => p.full && (!st.sv.type || p.type === st.sv.type)) : SV.pool(st.sv.pool, st.sv.type || undefined);
+    const type = st.sv.mode === 'kz' ? 'pit' : st.sv.type || undefined;
+    const pool = st.sv.pool === 'all' ? SV.all().filter(p => p.full && (!type || p.type === type)) : SV.pool(st.sv.pool, type);
     const fresh = pool.filter(p => p.id !== st.sv.pid);
     svStart(fresh[Math.floor(Math.random() * fresh.length)]);
+  }
+  function svMode(m) {
+    if (st.sv.mode === m) return;
+    snap(); Object.assign(st.sv, { mode: m, pid: null, ladder: [], n: 0, reveal: null, result: null, opts: [], wrong: {} }); commit(true);
+  }
+  function mcPick(i) {
+    const sv = st.sv, o = sv.opts[i]; if (!o || sv.reveal || sv.wrong[i]) return;
+    const t = atBat();
+    if (o.id === sv.pid) return svReveal(st.teams.indexOf(t));
+    snap(); sv.wrong[i] = t.id; sound('wrong'); nextTurn(); commit(true);
   }
   function svGo(n) {
     const sv = st.sv; if (!sv.pid || sv.reveal) return;
@@ -447,7 +507,7 @@
     snap();
     const t = teamIdx != null ? st.teams[teamIdx] : null;
     sv.reveal = { name: p.bio.name, meta: svMeta(p), photo: sv.photo, color: p.team ? p.team.c : '#173a5e' };
-    if (t) { sv.result = 'right'; sv.by = t.id; sv.got = svWorth(); st.pts.sv[t.id] = ptsOf('sv', t) + sv.got; sound('right');
+    if (t) { sv.result = 'right'; sv.by = t.id; sv.got = sv.mode === 'mc' ? sv.mcPts : svWorth(); st.pts.sv[t.id] = ptsOf('sv', t) + sv.got; sound('right');
       st.turn = (st.teams.indexOf(t) + 1) % st.teams.length; }
     else { sv.result = 'wrong'; sv.by = null; sv.got = 0; sound('wrong'); }
     commit(true);
@@ -481,7 +541,7 @@
     commit(true);
     ppLoadMsg(`Loaded: ${title} — top ${list.length}.`);
     // warm the photos so cards land with a face
-    list.slice(0, 120).forEach((x, i) => setTimeout(() => PH.byName(x.n).then(r => { if (r && r.img) { const im = new Image(); im.src = r.img; } }), i * 120));
+    list.slice(0, 120).forEach((x, i) => setTimeout(() => PH.forList(x.n).then(r => { if (r && r.img) { const im = new Image(); im.src = r.img; } }), i * 60));
   }
   function ppLoad() {
     const kind = $('ppSrc').value, d = $('ppDate').value, e = schedule[kind] && schedule[kind][d];
@@ -505,14 +565,19 @@
     if (m) {
       if (st.pp.found.some(f => f.r === m.r && f.n === m.n)) return ppMsg(`${m.n} is already on the board. No strike.`, true);
       snap();
-      st.pp.found.push({ r: m.r, n: m.n, v: m.v, t: t.id });
+      const hitPh = PH.fromMap(m.n);
+      st.pp.found.push({ r: m.r, n: m.n, v: m.v, t: t.id, ph: hitPh ? hitPh.img : null });
       st.pts.pp[t.id] = ptsOf('pp', t) + m.r;
-      st.pp.card = { n: m.n, r: m.r, v: m.v, t: t.id, hit: true, photo: null };
+      st.pp.card = { n: m.n, r: m.r, v: m.v, t: t.id, hit: true, photo: hitPh ? hitPh.img : null };
       sound('right'); ppMsg(`#${m.r} ${m.n} — +${m.r} for ${t.name}`);
       $('guess').value = ''; pendingMiss = '';
-      nextTurn(); commit(true);
-      const r = await PH.byName(m.n);
-      if (st.pp.card && st.pp.card.n === m.n) { st.pp.card.photo = r && r.img ? r.img : null; commit(true); }
+      nextTurn(); commit(true); cardBack();
+      if (!hitPh) {
+        const r = await PH.forList(m.n), img = r && r.img ? r.img : null;
+        const f = st.pp.found.find(x => x.r === m.r && x.n === m.n); if (f) f.ph = img;
+        if (st.pp.card && st.pp.card.n === m.n) st.pp.card.photo = img;
+        if (img) commit(true);
+      }
       return;
     }
     if (pendingMiss !== q.toLowerCase()) { pendingMiss = q.toLowerCase(); return ppMsg(`“${q}” isn't on the list. Check the spelling, then press Enter again (or X) to give the strike.`, true); }
@@ -526,8 +591,8 @@
     st.pp.card = name ? { n: name, t: t.id, hit: false, photo: null } : null;
     sound('wrong'); ppMsg(`Strike ${strikesOf(t)} for ${t.name}${isOut(t) ? ' — they\'re out' : ''}.`, true);
     $('guess').value = ''; pendingMiss = '';
-    nextTurn(); commit(true);
-    if (name) { const r = await PH.byName(name); if (st.pp.card && st.pp.card.n === name) { st.pp.card.photo = r && r.img ? r.img : null; commit(true); } }
+    nextTurn(); commit(true); cardBack();
+    if (name) { const r = await PH.forList(name); if (st.pp.card && st.pp.card.n === name) { st.pp.card.photo = r && r.img ? r.img : null; commit(true); } }
   }
 
   // ── render the control ──
@@ -579,19 +644,26 @@
   function renderSV() {
     const sv = st.sv, p = svP(), at = atBat();
     $('svPool').value = sv.pool; $('svType').value = sv.type; $('svMax').value = sv.max;
+    document.body.dataset.svm = sv.mode;
+    document.querySelectorAll('[data-svmode]').forEach(b => b.className = b.dataset.svmode === sv.mode ? 'on' : 'ghost');
+    $('svHow').textContent = SV_HOW[sv.mode];
+    $('svType').disabled = sv.mode === 'kz'; if (sv.mode === 'kz') $('svType').value = 'pit';
+    $('svMcPts').value = sv.mcPts;
+    $('svMc').innerHTML = sv.opts.map((o, i) => `<div class="mcopt ${sv.reveal && o.id === sv.pid ? 'ok' : sv.wrong[i] ? 'no' : ''}" data-mc="${i}"><b>${'ABCD'[i]}</b>${o.photo ? `<img src="${o.photo}" alt="">` : '<span></span>'}
+      <span>${esc(o.name)}${o.id === sv.pid ? ' ✅' : ''}<small>${esc(o.meta)}${sv.wrong[i] ? ' · ' + esc(st.teams.find(t => t.id === sv.wrong[i])?.name || '') + ' said this' : ''}</small></span><kbd>${'ABCD'[i]}</kbd></div>`).join('');
     $('svWho').innerHTML = p ? `<div class="who">${sv.photo ? `<img src="${sv.photo}" alt="">` : ''}<div><b>${esc(p.bio.name)}</b><span>${esc(svMeta(p))} · host only</span></div></div>` : '<div class="keys">Pick a random player or search one. The name stays on this page; the screen only gets the clues.</div>';
     $('svLadder').innerHTML = sv.ladder.map((c, i) => `<li data-clue="${i + 1}" class="${i + 1 === sv.n ? 'now' : i < sv.n ? 'used' : ''}"><span class="n">${i + 1}</span><span>${esc(c.label)}</span><span class="t">${esc(c.text || (c.visual ? 'visual' : ''))}</span></li>`).join('');
     const live = !!sv.pid && !sv.reveal;
-    $('svNext').disabled = !live || sv.n >= sv.ladder.length;
+    $('svNext').disabled = !live || sv.n >= sv.ladder.length || sv.mode === 'mc';
     $('svNext').innerHTML = sv.n ? `Next clue · ${sv.n + 1} <kbd>Space</kbd>` : 'First clue <kbd>Space</kbd>';
-    $('svRevealNone').disabled = !live; $('svWrong').disabled = !live || !sv.n;
-    st.teams.forEach((t, i) => { const b = $(i ? 'svRightB' : 'svRightA'); if (!b) return; b.disabled = !live || !sv.n; b.innerHTML = `✓ ${esc(t.name)} got it · ${svWorth()}${i === st.turn ? ' <kbd>C</kbd>' : ''}`; });
+    $('svRevealNone').disabled = !live; $('svWrong').disabled = !live || (!sv.n && sv.mode !== 'mc');
+    st.teams.forEach((t, i) => { const b = $(i ? 'svRightB' : 'svRightA'); if (!b) return; b.disabled = !live || (!sv.n && sv.mode !== 'mc'); b.innerHTML = `✓ ${esc(t.name)} got it · ${sv.mode === 'mc' ? sv.mcPts : svWorth()}${i === st.turn ? ' <kbd>C</kbd>' : ''}`; });
     $('svUndo').disabled = !st.hist.length;
     $('svNew').disabled = !svReady;
   }
   function renderPP() {
     const pp = st.pp, at = atBat();
-    $('ppSrc').value = pp.src; $('ppStrikes').value = pp.strikesMax;
+    $('ppSrc').value = pp.src; $('ppStrikes').value = pp.strikesMax; $('ppCardSec').value = pp.cardSec;
     $('ppTurn').textContent = !pp.list.length ? 'load a list first' : st.teams.every(isOut) ? 'everyone is out' : `${at.name} up`;
     $('ppCount').textContent = pp.list.length ? `${pp.found.length} of ${pp.list.length} found` : '';
     const byR = {}; pp.found.forEach(f => { byR[f.r + '|' + f.n] = f; });
@@ -640,9 +712,11 @@
   }
   document.querySelectorAll('.games button').forEach(b => { b.onclick = () => setGame(b.dataset.game); });
   document.addEventListener('click', e => {
+    const mc = e.target.closest('[data-mc]'); if (mc) return mcPick(+mc.dataset.mc);
     const b = e.target.closest('button, li[data-clue]'); if (!b) return;
     const d = b.dataset;
     if (d.clue) return svGo(+d.clue);
+    if (d.svmode) return svMode(d.svmode);
     if (d.scene) scene(d.scene);
     else if (d.pick) ask(d.pick);
     else if (d.atbat != null) { snap(); st.turn = +d.atbat; commit(true); }
@@ -712,6 +786,8 @@
   $('svWrong').onclick = svWrong; $('svUndo').onclick = undo;
   $('svPool').onchange = e => { st.sv.pool = e.target.value; save(); };
   $('svType').onchange = e => { st.sv.type = e.target.value; save(); };
+  $('svMcPts').onchange = e => { st.sv.mcPts = Math.max(1, Math.min(10, +e.target.value || 3)); commit(true); };
+  $('svReroll').onclick = () => { const p = svP(); if (p && st.sv.mode === 'mc') svStart(p); };
   $('svMax').onchange = e => { st.sv.max = Math.max(4, Math.min(30, +e.target.value || 20)); commit(true); };
   $('svSearch').oninput = e => {
     if (!svReady) return;
@@ -735,7 +811,17 @@
   $('ppStrike').onclick = () => ppStrike();
   $('ppClear').onclick = () => { if (!st.pp.card) return; snap(); st.pp.card = null; commit(true); };
   $('ppPass').onclick = pass;
-  $('ppFull').onclick = () => { snap(); st.pp.full = !st.pp.full; st.pp.card = null; commit(true); };
+  $('ppFull').onclick = async () => {
+    snap(); st.pp.full = !st.pp.full; st.pp.card = null; commit(true);
+    if (!st.pp.full) return;
+    // give every unnamed player a face for the full reveal
+    const got = new Set(st.pp.found.map(f => f.r + '|' + f.n));
+    await Promise.all(st.pp.list.filter(x => !got.has(x.r + '|' + x.n) && x.ph === undefined).map(async x => { const r = await PH.forList(x.n); x.ph = r && r.img ? r.img : null; }));
+    if (st.pp.full) commit(true);
+  };
+  let backTimer = 0;
+  function cardBack() { clearTimeout(backTimer); if (+st.pp.cardSec > 0) backTimer = setTimeout(() => { if (st.pp.card) { st.pp.card = null; commit(true); } }, st.pp.cardSec * 1000); }
+  $('ppCardSec').onchange = e => { st.pp.cardSec = Math.max(0, Math.min(30, +e.target.value || 0)); save(); };
   $('ppUndo').onclick = undo;
   $('ppNewRound').onclick = () => { snap(); Object.assign(st.pp, { found: [], card: null, full: false, strikes: {} }); st.turn = 0; commit(true); };
 
@@ -794,7 +880,7 @@
     const common = { h: () => $('hideBtn').click(), z: undo, '1': () => setGame('tp'), '2': () => setGame('sv'), '3': () => setGame('pp') };
     const by = {
       tp: { ' ': spin, a: reveal, c: () => judge(true), x: () => judge(false), p: pass, n: () => $('newQBtn').click(), t: () => scene('title'), b: () => scene('board'), q: () => scene('question') },
-      sv: { ' ': () => svGo(st.sv.n + 1), arrowright: () => svGo(st.sv.n + 1), arrowleft: () => svGo(st.sv.n - 1), c: () => st.sv.n && svReveal(st.turn), x: svWrong, r: () => svReveal(null), n: svRandom, p: pass },
+      sv: st.sv.mode === 'mc' ? { a: () => mcPick(0), b: () => mcPick(1), c: () => mcPick(2), d: () => mcPick(3), r: () => svReveal(null), n: svRandom, p: pass } : { ' ': () => svGo(st.sv.n + 1), arrowright: () => svGo(st.sv.n + 1), arrowleft: () => svGo(st.sv.n - 1), c: () => st.sv.n && svReveal(st.turn), x: svWrong, r: () => svReveal(null), n: svRandom, p: pass },
       pp: { x: () => ppStrike(), b: () => $('ppClear').click(), p: pass, '/': () => $('guess').focus() },
     }[st.game];
     const f = by[k] || common[k];
