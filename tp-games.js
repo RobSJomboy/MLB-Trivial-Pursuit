@@ -68,7 +68,7 @@ window.TP_GAMES = (() => {
   const clean = n => String(n || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
   const team = (S, id) => S.teams.find(t => t.id === id);
   const src_ = u => /espncdn/.test(u) ? 'es' : 'bb';
-  const photoHTML = src => SIL + (src ? `<img class="ph ${src_(src)}" src="${src}" alt="" onerror="this.remove()">` : '');
+  const photoHTML = src => SIL + (src ? `<img class="ph ${src_(src)}" src="${src}" alt="" onerror="this.parentNode.classList.remove('has');this.remove()">` : '');
 
   // ═════════════════════════ SAVANT GUESS WHO ═════════════════════════
   let svLoad = null;
@@ -192,7 +192,7 @@ window.TP_GAMES = (() => {
         box.innerHTML = opts.map((o, i) => {
           const wt = o.wrong && team(S, o.wrong), win = o.ok && sv.result === 'right' && team(S, sv.by);
           return `<div class="mco${o.ok ? ' ok' : ''}${o.ok === false ? ' out' : ''}${wt ? ' no' : ''}" ${wt ? `style="--tc:${esc(wt.color)}"` : win ? `style="--tc:${esc(win.color)}"` : ''}>
-            <div class="mcph">${photoHTML(o.photo)}</div><b class="mcl">${'ABCD'[i]}</b>
+            <div class="mcph${o.photo ? ' has' : ''}" style="--pc:${esc(o.color || '#ffffff')}">${photoHTML(o.photo)}</div><b class="mcl">${'ABCD'[i]}</b>
             <div class="mctx"><div class="mcn">${esc(o.name)}</div><div class="mcm">${esc(o.meta || '')}</div></div>
             ${wt ? `<div class="mctag">✕ ${esc(wt.name)}</div>` : o.ok && sv.result ? `<div class="mctag good">${win ? `+${sv.got} ${esc(win.name)}` : 'THE ANSWER'}</div>` : ''}</div>`;
         }).join('');
@@ -283,7 +283,7 @@ window.TP_GAMES = (() => {
         const nm = clean(x.n).split(/\s+/), ln = nm.length > 1 ? nm.pop() : nm[0], fn = nm.length && nm[0] !== ln ? nm.join(' ') : '';
         const sfx = /^(jr\.?|sr\.?|ii|iii|iv)$/i.test(ln) && fn ? fn.split(' ').pop() + ' ' + ln : ln, fst = sfx !== ln ? fn.split(' ').slice(0, -1).join(' ') : fn;
         return `<div class="cell${f ? ' got' : ' miss'}${f && last && f.r === last.r && f.n === last.n ? ' new' : ''}" ${t ? `style="--tc:${esc(t.color)}"` : ''}>
-          <div class="cph">${x.ph ? `<img class="${src_(x.ph)}" src="${esc(x.ph)}" alt="" onerror="this.remove()">` : SIL}</div>
+          <div class="cph">${x.ph ? `<img class="${src_(x.ph)}" src="${esc(x.ph)}" alt="" onerror="this.parentNode.classList.remove('has');this.remove()">` : SIL}</div>
           <span class="rk">${r}</span>
           <div class="ctx"><span class="fn">${esc(fst)}</span><span class="ln">${esc(sfx)}</span><span class="v">${esc(x.v)}${f ? ` · <b>+${r}</b>` : ''}</span></div></div>`;
       }).join('');
