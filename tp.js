@@ -3,7 +3,7 @@
 // (Jomboy Cloudflare relay + BroadcastChannel), same as Savant Spotlight.
 const TP = (() => {
   'use strict';
-  const BUILD = 20261211.4;
+  const BUILD = 20261214.1;
   const HUB_DEFAULT = 'https://jomboy-relay.jomboymedia.workers.dev';
 
   // 4-shot layout (TB 1920×1080): the red middle box, and each side's pair of cams.
@@ -155,6 +155,42 @@ const TP = (() => {
       } catch {}
     }
 
+    // Wheel ticks: a short synthesized click each time a peg (slice edge) passes the pointer.
+    // Click times come from the wheel's own easing curve (same cubic-bezier as tp.css .wheel .rot)
+    // and are queued on the audio clock up front, so they stay in step whatever the frame rate.
+    const EASE = [.12, .7, .08, 1];
+    let actx = null, noise = null, queued = [];
+    function ac() {
+      if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { actx = new C(); } catch { return null; } }
+      if (actx.state === 'suspended') actx.resume().catch(() => {});
+      return actx;
+    }
+    function tickAt(a, t) {
+      const v = (opts.volume ?? 1) * 0.9;
+      if (!noise) { const n = Math.floor(a.sampleRate * 0.03); noise = a.createBuffer(1, n, a.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; }
+      const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+      src.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.1;
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+      src.connect(bp).connect(g).connect(a.destination); src.start(t);
+      const o = a.createOscillator(), og = a.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(700, t + 0.025);
+      og.gain.setValueAtTime(v * 0.35, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+      o.connect(og).connect(a.destination); o.start(t); o.stop(t + 0.04);
+      queued.push(src, o);
+    }
+    function tickSpin(from, to, secs, n) {
+      queued.forEach(x => { try { x.stop(); } catch {} }); queued = [];
+      if (!(opts.sound || opts.ticks) || n < 2 || !(secs > 0)) return;
+      const a = ac(); if (!a || a.state !== 'running') return;
+      const seg = 360 / n, [x1, y1, x2, y2] = EASE, bz = (p1, p2, u) => 3 * p1 * u * (1 - u) ** 2 + 3 * p2 * u * u * (1 - u) + u ** 3;
+      const t0 = a.currentTime + 0.02, N = 4000;
+      let k = Math.floor(from / seg), lastT = -1;
+      for (let i = 1; i <= N; i++) {
+        const u = i / N, ang = from + (to - from) * bz(y1, y2, u), kk = Math.floor(ang / seg);
+        if (kk !== k) { k = kk; const t = bz(x1, x2, u) * secs; if (t - lastT > 0.012) { tickAt(a, t0 + t); lastT = t; } }
+      }
+    }
+
     function header(title, tag, tc, mark) {
       return `<div class="hdr"><span class="lp">${mark || `<img src="${LOGO}" alt="">`}</span><div class="ttl"><small>TALKIN' BASEBALL × JM BASEBALL</small>${esc(title)}</div>
         ${tag ? `<div class="tag" style="--tc:${esc(tc)}">${esc(tag)}</div>` : ''}</div>`;
@@ -264,6 +300,7 @@ const TP = (() => {
           if (left > 0.3 && sp.from != null) {
             rot.style.transition = 'none'; rot.style.transform = `rotate(${sp.from}deg)`; rot.getBoundingClientRect();
             rot.style.transition = ''; rot.style.transitionDuration = left + 's'; rot.style.transform = `rotate(${sp.rot}deg)`;
+            tickSpin(sp.from, sp.rot, left, ctr.querySelectorAll('.wheel .slice').length);
           } else { rot.style.transition = 'none'; rot.style.transform = `rotate(${sp.rot}deg)`; }
           const cap = ctr.querySelector('.cap'), cat = S.cats.find(c => c.id === sp.cat);
           if (cap) cap.textContent = sp.cat ? 'Spinning…' : '';
@@ -300,7 +337,7 @@ const TP = (() => {
         box.classList.toggle('at', (gm !== 'tp' || S.scene !== 'win') && !S.noTurn && S.teams[S.turn]?.id === t.id);
       }
     }
-    return { el, render, play, setSound: v => { opts.sound = v; } };
+    return { el, render, play, setSound: v => { opts.sound = v; }, setTicks: v => { opts.ticks = v; if (v) ac(); }, unlock: () => ac() };
   }
 
   // ════════════════════════════════════════════════════════════════════
